@@ -10,11 +10,11 @@ A concept for a 6,000 m research submarine (Ondine) and the 4,000 m seabed stati
 | --- | --- |
 | `docs/` | The website: 3D overview, IFC viewer and PDF drawing viewer. It works offline apart from the web font |
 | `docs/ifc/` | Five IFC4 models: submarine, station, both docked, and the services of each on their own |
-| `docs/drawings/` | 35 A3 sheets as PDF, singly and as `drawing-set.pdf` |
+| `docs/drawings/` | 36 A3 sheets as PDF, singly and as `drawing-set.pdf` |
 | `ondine/model.py` | Generates the models |
 | `ondine/services.py` | Mechanical, electrical, plumbing, water mist and fire alarm systems, sized from flow |
 | `ondine/naval.py` | Weight, trim, pressure, speed, control and power sums |
-| `tests/` | 64 checks on the sums and the models, plus a browser run of every page |
+| `tests/` | 74 checks on the sums and the models, plus a browser run of every page |
 
 ## Turn on the website
 
@@ -43,18 +43,21 @@ The same source always gives byte-identical IFC files, and a part keeps its Glob
 ## What the tests check
 
 - Every pressure vessel has a factor of at least 1.5 on yield and on buckling.
-- The submarine floats level and upright, fits its foam, and still rises with one sphere flooded and its ballast and pods released.
+- The submarine floats level and upright, fits its foam, and rises at 15 degrees or less with any one sphere flooded. It still rises if any one release jams.
 - It reaches 14 knots, holds across a half-knot current, and keeps control in all six directions with any one thruster lost.
 - The station runs on any one power source with 10% to spare, and stays connected if any one sphere is shut.
 - The IFC files are schema-valid, closed solids, with a material on every part and no unplanned collisions.
 - Every service line is joined port to port, from the reactor or battery to the last lamp, tap and mist head. Massing finds nothing left to connect.
 - Every duct, pipe and tray passes Massing's speed, friction and NEC tray-fill checks, and no service passes through a hatch.
 - The submarine can come straight down onto the dock, and a person can walk every route between spheres.
-- The website loads all five models and all 35 sheets, on a desktop and a phone, without errors.
+- The website loads all five models and all 36 sheets, on a desktop and a phone, without errors.
 
 ## Known open issues
 
-- If an end sphere floods, the boat rises tilted by about 63 degrees.
+- Flooding: if one emergency release jams, the boat still rises but at up to 66 degrees. It does so steeper than 30 degrees in 8 of the 49 cases. If an end sphere will not let go, it rises at 41 to 45 degrees.
+- Before any release acts, a flooded sphere tips the boat by up to 68 degrees. The speed of flooding and the motion in between are not modeled, and neither is the release hardware.
+- A flooded end sphere is let go only once everyone is out and its hatches are shut.
+- Holding the boat level after flooding cost weight: about 37 t is left for growth, down from about 80 t.
 - Sphere joints, hatches, windows and fatigue have not been analyzed.
 - A 6 m titanium sphere with a 180 mm wall is far beyond the crewed spheres built for full ocean depth.
 - No seabed reactor of this kind exists. Power, cooling and licensing figures are assumptions.

@@ -130,11 +130,11 @@ class Kit:
 
 COLOR = dict(pressure="b9c7c4", collar="8b9d9c", hatch="f2c14e", dock="f2c14e", fairing_port="ff6a3d", fairing_starboard="ff6a3d", pods="f4efe2", trim="dfe7e2", frame="5e7c80", foot="486367", foam="f3dfae", battery="7cc36a",
     power="8ddc6f", powerb="d58cf0", reactor="e7e2d2", core="ff4f3a", te="ffa24d", raft="8ddc6f", cool="52b7ff", supply_o2="ffffff", supply_w="4a8fe0", data="9aa8ff", plant="9ed0b5", fitout="cfa878", deck="7d9493", rov="d8dc57", arm="e3b23c",
-    ballast="9c5a3c", light="fff6cf", glass="9fe6ff", rotor="39484a", escape="ffd23f", guard="2f3b3d", shield="bfeaf5", sonar="1f5f8b", seabed="6f8a84", space="d9e8e1")
+    ballast="9c5a3c", release="ff3fa4", light="fff6cf", glass="9fe6ff", rotor="39484a", escape="ffd23f", guard="2f3b3d", shield="bfeaf5", sonar="1f5f8b", seabed="6f8a84", space="d9e8e1")
 COLOR.update(services.COLOR)
 MATERIAL = dict(air="Aluminum", ret="Aluminum", cw="Copper-nickel", hw="Copper-nickel", waste="Stainless steel 316L", mist="Stainless steel 316L", chw="Copper-nickel", o2="Monel 400", alarm="Fire-rated cable and ABS", ea="Copper, low-smoke jacket", eb="Copper, low-smoke jacket", lamp="Aluminum", fixture="Stainless steel 316L", ahu="Aluminum",
     foam="Syntactic foam, 0.68 t/m3", glass="Cast acrylic", shield="Polycarbonate", fairing_port="Glass and carbon composite", fairing_starboard="Glass and carbon composite", pods="Glass and carbon composite", battery="Lithium-ion cells in oil",
-    ballast="Cast iron", foot="Structural steel S355", frame="Structural steel S355", guard="Ti-6Al-4V", seabed="Abyssal clay")
+    ballast="Cast iron", release="Ti-6Al-4V", foot="Structural steel S355", frame="Structural steel S355", guard="Ti-6Al-4V", seabed="Abyssal clay")
 _cache = {}
 def dress(m, el, rep, tag):
     """Every element gets a named material and a surface colour, so other viewers do not show it grey."""
@@ -164,7 +164,7 @@ def settle_ids(m):
         e.GlobalId = ifcopenshell.guid.compress(uuid.uuid5(uuid.UUID("6f1d2c3a-0d5e-4c6b-9a57-0f4a11de6000"), f"{k_}|{n[k_]}").hex)
 def save(m, path, title, settle=True):
     for r in m.by_type("IfcRelationship"):                          # sets come out of the API in hash order
-        for f in ("RelatedElements", "RelatedObjects"):
+        for f in ("RelatedElements", "RelatedObjects", "RelatedDefinitions"):
             v = getattr(r, f, None)
             if v and len(v) > 1: setattr(r, f, sorted(v, key=lambda e: e.id()))
     for u in m.by_type("IfcUnitAssignment"): u.Units = sorted(u.Units, key=lambda e: e.id())
@@ -268,14 +268,19 @@ def build_sub(m, bldg, T=np.eye(4), z0=0.0):
     VT = [(x, y) for x in (18.5, -18.5) for y in (2.5, -2.5)]; LT = [11.1, -11.1]
     bores = [k.tube((x, y, -5.5), (x, y, 5.5), .5) for x, y in VT] + [k.tube((x, -5.5, 2.3), (x, 5.5, 2.3), .5) for x in LT]
     for nm, st in (("port", (0, 0, -1)), ("starboard", (0, 0, 1))):
-        k.add("IfcCovering", f"Outer fairing, {nm}", k.cut(k.rev(prof, (0, 0, 0), (1, 0, 0), 180, st), skirt_cut(), *bores), "fairing_" + nm, "Free-flooding composite skin on titanium frames; carries no pressure", "CLADDING")
+        skin = k.rev(prof, (0, 0, 0), (1, 0, 0), 180, st); sg = 1 if nm == "port" else -1; door = k.box((-22.3, sg*1.6, -6), 6.5, 3.2, 6)
+        k.add("IfcCovering", f"Outer fairing, {nm}", k.cut(skin, skirt_cut(), *bores, door), "fairing_" + nm, "Free-flooding composite skin on titanium frames; carries no pressure", "CLADDING")
+        keep = [k.box((-32.3, 0, -9), 13.5, 20, 18), k.box((3.45, 0, -9), 45, 20, 18), k.box((-22.3, sg*8.2, -9), 6.5, 10, 18), k.box((-22.3, 0, 0), 6.5, 20, 9)]
+        k.add("IfcCovering", f"Belly door, {nm}", k.cut(k.rev(prof, (0, 0, 0), (1, 0, 0), 180, st), *keep), "release", "Falls open so a flooded sphere 7 can drop clear", "CLADDING")
     k.add("IfcMember", "Bow collar", k.rev([(3.0, 23.5), (3.2, 23.5), (3.2, 23.85), (3.0, 23.85)], (0, 0, 0), (1, 0, 0)), "trim")
-    for x in (20.0, 13.0, 3.7, -3.7, -13.0, -20.6, -27.5):
-        r = hull_r(x) - .08; k.add("IfcMember", "Ring frame", k.rev([(r-.22, -.05), (r, -.05), (r, .05), (r-.22, .05)], (x, 0, 0), (1, 0, 0)), "frame")
+    for x in (20.0, 13.0, 3.7, -3.7, -13.0, -20.6, -26.0):
+        r = hull_r(x) - .08; ring = k.rev([(r-.22, -.05), (r, -.05), (r, .05), (r-.22, .05)], (x, 0, 0), (1, 0, 0))
+        if x == -20.6: k.add("IfcMember", "Belly door rib", k.cut(ring, k.box((x, 0, 0), 1, 20, 9), k.box((x, 8.2, -9), 1, 10, 18), k.box((x, -8.2, -9), 1, 10, 18)), "release"); ring = k.cut(ring, k.box((x, 0, -9), 1, 6.4, 9))
+        k.add("IfcMember", "Ring frame", ring, "frame")
     # buoyancy crown: circular segment above the spheres
     R, zc = 4.70, 3.05; a = math.acos(zc / R); seg = [(R*math.sin(q), R*math.cos(q)) for q in np.linspace(-a, a, 21)]
     for j, x in enumerate((naval.FOAM_X-14.2, naval.FOAM_X-4.6, naval.FOAM_X+5.0)):
-        k.add("IfcBuildingElementProxy", f"Syntactic foam block {j+1}", k.ext(k.prof(seg), (x, 0, 0), (1, 0, 0), 9.2, (0, 1, 0)), "foam", "Glass-microsphere foam, 0.68 t/m3", Volume_m3=round(crown_area()*9.2, 1))
+        blk = k.ext(k.prof(seg), (x, 0, 0), (1, 0, 0), 9.2, (0, 1, 0)); k.add("IfcBuildingElementProxy", f"Syntactic foam block {j+1}", k.cut(blk, *[k.tube((a, b, -5.5), (a, b, 5.5), .56) for a, b in VT[2:]]) if j == 0 else blk, "foam", "Glass-microsphere foam, 0.68 t/m3", Volume_m3=round(crown_area()*9.2, 1))
     fl = [(math.sqrt(4.7**2 - z*z), z) for z in np.linspace(-1.0, 3.0, 10)] + [(3.08, 3.0), (3.08, -1.0)]
     for sy, nm in ((1, "port"), (-1, "starboard")):
         k.add("IfcBuildingElementProxy", f"Flank foam, {nm}", k.ext(k.prof([(y*sy, z) for y, z in fl]), (-9.5, 0, 0), (1, 0, 0), 19.0, (0, 1, 0)), "foam", "Buys the buoyancy that pays for the heavier drop ballast", Volume_m3=round(flank_area()*19.0, 1))
@@ -306,7 +311,8 @@ def build_sub(m, bldg, T=np.eye(4), z0=0.0):
         y, z = S["pod_y"] * sy, S["pod_z"]; q = [(1.5*math.sqrt(max(0, 1-((u-14)/4)**2)) if u > 14 else 1.5 if u > -11 else 1.5-1.0*((-11-u)/5)**1.6, u) for u in (18, 17.6, 16.8, 15.5, 14, 0, -11, -12.5, -14, -16)]
         skin = [(0, 18)] + q[1:] + [(0, -16)]; inner = [(max(r - .05, 0), min(max(u, -15.95), 17.95)) for r, u in skin]
         k.add("IfcCovering", f"Battery pod shell, {nm}", k.cut(k.rev(skin, (0, y, z), (1, 0, 0)), k.rev(inner, (0, y, z), (1, 0, 0))), "pods", "Flooded, smooth, also the inductive charging face")
-        k.add("IfcElectricFlowStorageDevice", f"Battery string, {nm}", [k.tube((naval.BATT_X-6.98+2*i, y, z), (naval.BATT_X-5.03+2*i, y, z), .85) for i in range(7)], "battery", "Oil-compensated lithium-ion; whole pod can be jettisoned", "BATTERY", system="Power A" if sy > 0 else "Power B", Capacity_MWh=S["battery_mwh"]/2)
+        k.add("IfcElectricFlowStorageDevice", f"Battery string, {nm}", [k.tube((naval.BATT_X-6.98+2*i, y, z), (naval.BATT_X-5.03+2*i, y, z), .85) for i in range(4)], "battery", "Aft four modules, oil-compensated lithium-ion; drop on their own", "BATTERY", system="Power A" if sy > 0 else "Power B", Capacity_MWh=round(S["battery_mwh"]/2*4/7, 2))
+        k.add("IfcElectricFlowStorageDevice", f"Forward battery string, {nm}", [k.tube((naval.BATT_X-6.98+2*i, y, z), (naval.BATT_X-5.03+2*i, y, z), .85) for i in range(4, 7)], "battery", "Forward three modules; drop on their own", "BATTERY", system="Power A" if sy > 0 else "Power B", Capacity_MWh=round(S["battery_mwh"]/2*3/7, 2))
         for x in (8, -7): k.add("IfcMember", "Pod pylon", k.ext(k.prof(foil(3.2, .5)), (x, sy*4.6, -1.65), (0, sy, 0), .9, (1, 0, 0)), "pods")
         k.add("IfcBuildingElementProxy", f"Vectoring vanes, {nm}", [k.box((-17.35, y, z-.035), .5, 1.7, .07), k.ext(k.prof([(-.25, -.035), (.25, -.035), (.25, .035), (-.25, .035)]), (-17.35, y, z-.85), (0, 0, 1), .75)], "trim", "Turn the pod jets up, down or sideways")
         guard(f"Pod thruster guard, {nm}", (-15.85, y, z), (1, 0, 0), .95)
@@ -332,7 +338,12 @@ def build_sub(m, bldg, T=np.eye(4), z0=0.0):
         k.add("IfcBuildingElementProxy", "Manipulator arm", [k.tube(p0, p1, .13), k.ball(p1, .2, 8), k.tube(p1, p2, .11), k.ball(p2, .17, 8), k.tube(p2, p3, .08), k.box((27.1, sy*1.5, -3.0), .3, .22, .2)], "arm", "Seven-function hydraulic")
     k.add("IfcBuildingElementProxy", "Sample basket", [k.box((25.2, 0, -3.5), 1.6, 2.4, .08), k.box((26.0, 0, -3.42), .06, 2.4, .3), k.box((25.2, 1.2, -3.42), 1.6, .06, .3), k.box((25.2, -1.2, -3.42), 1.6, .06, .3), k.tube((24.6, 0, -3.45), (22.4, 0, -3.3), .12)], "arm")
     k.add("IfcLightFixture", "Flood lights", [k.rev([(0, 0), (.09, 0), (.10, .25), (0, .25)], (23.60, 3.10*math.sin(q), 3.10*math.cos(q)), (1, 0, 0)) for q in np.linspace(-1.2, 1.2, 6)], "light")
-    for sx in (6.6, -6.6): k.add("IfcTank", "Emergency drop ballast", k.box((sx, 0, -hull_r(sx) + .4), 2.4, 2.1, .77), "ballast", "Cast iron, 28 t each; magnets let go if power fails, or by hand from inside")
+    size = {"bow rack": (2.2, 3.7), "forward rack": (2.4, 2.1), "aft rack": (2.4, 2.1), "stern rack": (2.4, 2.5)}       # length and width; height follows from the weight
+    for n, (m_, x, z) in naval.RACKS.items():
+        a, b = size[n]; h = m_ / 7.2 / a / b; k.add("IfcTank", f"Drop ballast, {n}", k.box((x, 0, z - h/2), a, b, h), "ballast", f"Cast iron, {m_:.0f} t. Each rack goes alone; its magnets let go if power fails, or by hand from inside", Mass_t=m_)
+    for i, x in ((1, 18.5), (6, -18.5)): k.add("IfcMember", f"Release collar S{i}-S{i+1}", k.rev([(tr + S["trunk_t"] + .02, -.18), (tr + S["trunk_t"] + .26, -.18), (tr + S["trunk_t"] + .26, .18), (tr + S["trunk_t"] + .02, .18)], (x, 0, 0), (1, 0, 0)), "release", "Splits the trunk so a flooded end sphere can go. Works only with both hatches shut, two people, by hand")
+    r = hull_r(-35.2) - .08; k.add("IfcMember", "Tail release ring", k.rev([(r-.3, -.12), (r, -.12), (r, .12), (r-.3, .12)], (-35.2, 0, 0), (1, 0, 0)), "release", "Lets the main motor and propulsor go, 24 t")
+    r = hull_r(20.3) - .08; k.add("IfcMember", "Nose release ring", k.cut(k.rev([(r-.3, .06), (r, .06), (r, .3), (r-.3, .3)], (20.0, 0, 0), (1, 0, 0)), k.ball((20.4, 0, -3.45), .46)), "release", "The nose, arms and basket leave with sphere 1")
     # belly mating trunk
     zt, zb = -math.sqrt(ro**2 - tr**2) + .02, S["seat"]
     k.add("IfcTank", "Mating trunk", k.tube((0, 0, zt), (0, 0, zb + .3), tw, S["trunk_t"]), "pressure", "Vertical access, two hatches", "PRESSUREVESSEL", Material=S["mat"])

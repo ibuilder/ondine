@@ -3,7 +3,7 @@
 First-principles estimates, not class calculations. Tonnes, metres, kW, seconds; x forward, z up from
 the sphere axis amidships. Nothing here is written by hand into the page: tests and drawings read it.
 """
-import math
+import math, itertools, functools
 import numpy as np
 
 G = 9.81
@@ -45,28 +45,58 @@ WETTED = float(np.trapezoid(2 * np.pi * _r, _x)) + 2 * 2 * math.pi * 1.5 * 33 + 
 def crown_area(R=4.7, zc=3.05): q = 2 * math.acos(zc / R); return R * R / 2 * (q - math.sin(q))
 def flank_area(z0=-1.0, z1=3.0): z = np.linspace(z0, z1, 200); return float(np.trapezoid(np.sqrt(4.7**2 - z*z) - 3.08, z))
 FOAM_ROOM = crown_area() * 27.6 + flank_area() * 38.0
-FOAM_X, BATT_X, BALLAST, PODS = -3.6, 8.2, 56.0, 125.0                      # crown foam shift; battery centre; iron t; battery t
+FOAM_X, BATT_X, PODS = -4.05, 8.2, 125.0                                    # crown foam shift; battery centre; battery t
+RACKS = {"bow rack": (52., 18.8, -2.9), "forward rack": (12., 6.6, -4.4), "aft rack": (12., -6.6, -4.4), "stern rack": (36., -28.0, -2.35)}     # cast iron: t, x, z
+SPHERE_X = [22.2 - 7.4*i for i in range(7)]; OUTFIT = 56.0
 def items(depth=6000):
     w = rho_sea(depth); shell = (ball(2.98) - ball(2.8)) * 4.43 * 7
-    I = [("Seven titanium spheres", shell, None, 0, 0, ball(2.98) * 7), ("Interior outfit, crew, stores", 56, None, 0, -.7, 0),
+    I = [("Seven titanium spheres", shell, None, 0, 0, ball(2.98) * 7), ("Interior outfit, crew, stores", OUTFIT, None, 0, -.7, 0),
          ("Trunks, collars, hatches", 26, 4.43, 0, 0, None), ("Mating trunk and skirt", 8, 4.43, 0, -4.3, None),
          ("Batteries, 20 MWh", PODS, 2.0, BATT_X, -1.8, None), ("Skin, frames, fins, guards", 66, 2.2, -5.0, .2, None),
          ("Main motor and propulsor", 24, 5.0, -36.0, 0, None), ("Pod motors and vanes", 8, 5.0, -16.5, -1.8, None),
          ("Six tunnel thrusters", 6, 4.0, 0, 1.0, None), ("Arms, basket, bow gear", 12, 2.5, 22.5, -2.8, None),
-         ("Vehicles, hydraulics, coolers", 33, 2.5, 0, -3.9, None), ("Drop ballast, cast iron", BALLAST, 7.2, 0, -4.2, None)]
+         ("Vehicles, hydraulics, coolers", 33, 2.5, 0, -3.9, None), ("Release collars and doors", 4, 4.43, 0, -2.0, None)]
+    I += [(n[0].upper() + n[1:] + ", cast iron", m, 7.2, x, z, None) for n, (m, x, z) in RACKS.items()]
     return [(n, m, (V if V is not None else m / rho) * w, x, z) for n, m, rho, x, z, V in I]
-def balance(depth=6000, margin=.08):
+@functools.lru_cache(None)
+def balance(depth=6000, margin=.035):
     """Foam to float the boat with a weight margin, then trim and stability in the submerged state."""
     w = rho_sea(depth); I = items(depth); M = sum(i[1] for i in I); B = sum(i[2] for i in I); mg = margin * M
     foam = (M + mg - B) / (w - FOAM); zc, zf = 3.72, 1.0; Vc = min(foam, crown_area() * 27.6); Vf = foam - Vc; xfoam = Vc * FOAM_X / foam; zfoam = (Vc * zc + Vf * zf) / foam
-    I = I + [("Weight margin, held as trim lead", mg, 0, 0, -3.5), ("Syntactic foam", foam * FOAM, foam * w, xfoam, zfoam)]
+    I = I + [("Growth margin, held as trim lead", mg, 0, 0, -3.5), ("Syntactic foam", foam * FOAM, foam * w, xfoam, zfoam)]
     W = sum(i[1] for i in I); D = sum(i[2] for i in I)
     xg, zg = sum(i[1]*i[3] for i in I)/W, sum(i[1]*i[4] for i in I)/W; xb, zb = sum(i[2]*i[3] for i in I)/D, sum(i[2]*i[4] for i in I)/D
     return dict(items=I, mass=W, disp=D, foam_need=foam, foam_room=FOAM_ROOM, foam_use=foam / FOAM_ROOM, BG=zb - zg, trim_lever=xg - xb, trim_deg=math.degrees(math.atan2(xg - xb, zb - zg)))
+@functools.lru_cache(None)
+def releases(depth=6000):
+    """What can be let go, as net weight in water (t), x and z. Each has its own magnet or clamp, so each goes alone."""
+    w = rho_sea(depth); R = {n: (m * (1 - w/7.2), x, z) for n, (m, x, z) in RACKS.items()}; p = PODS * (1 - w/2.0)
+    return {**R, "forward batteries": (p*3/7, BATT_X + 4, -1.8), "aft batteries": (p*4/7, BATT_X - 3, -1.8), "tail": (24 * (1 - w/5.0), -36.0, 0)}
+def end_section(i, depth=6000):
+    """Net weight of a flooded end sphere with what leaves with it. The bow takes the arms and basket along."""
+    w = rho_sea(depth); shell = (ball(2.98) - ball(2.8)) * (4.43 - w); L = [(shell, SPHERE_X[i], 0), (OUTFIT/7, SPHERE_X[i], -.7)]; return L + ([(12 * (1 - w/2.5), 22.5, -2.8)] if i == 0 else [])
+def rise(i, drop=(), sphere=False, depth=6000):
+    """Net lift (t) and pitch (deg, bow down positive) while rising steadily with sphere i flooded.
+    Moments are taken about amidships; the drag that balances the lift acts at the middle of the side area."""
+    w = rho_sea(depth); R = releases(depth); P = [(m - B, x, z) for _, m, B, x, z in balance(depth)["items"]] + [(ball(2.8) * w, SPHERE_X[i], 0)]
+    P += [(-R[d][0], *R[d][1:]) for d in drop] + ([(-a, x, z) for a, x, z in end_section(i, depth)] if sphere else [])
+    lift = -sum(q[0] for q in P); xc = float(np.trapezoid(_x * _r, _x) / np.trapezoid(_r, _x)); P.append((lift, xc, 0))
+    return lift, math.degrees(math.atan2(sum(a*x for a, x, _ in P), -sum(a*z for a, _, z in P)))
+def plan(i, stuck=(), sphere=None, good=15, least=5, depth=6000):
+    """The shortest list of releases that lifts the boat and keeps it within `good` degrees, or else the flattest one."""
+    sphere = i in (0, 6) if sphere is None else sphere; R = [r for r in releases(depth) if r not in stuck]; best = None
+    for n in range(len(R) + 1):
+        for c in itertools.combinations(R, n):
+            lift, deg = rise(i, c, sphere, depth)
+            if lift < least: continue
+            score = (max(0, abs(deg) - good), n + 3 * ("tail" in c), abs(deg))
+            if best is None or score < best[0]: best = (score, dict(sphere=i + 1, drop=c, release=sphere, lift=lift, deg=deg))
+    return best and best[1]
+@functools.lru_cache(None)
 def flooding(depth=6000):
-    w = rho_sea(depth); b = balance(depth); f = ball(2.8) * w; drop = BALLAST * (1 - w / 7.2); pods = PODS * (1 - w / 2.0)
-    M = f * 22.2; rest = lambda dW: b["mass"] * b["BG"]
-    return dict(flood=f, drop=drop, pods=pods, net=drop + pods - f, end_sphere_trim=math.degrees(math.atan2(M, rest(0))))
+    w = rho_sea(depth); P = [plan(i, depth=depth) for i in range(7)]
+    J = [plan(i, (r,), depth=depth) for i in range(7) for r in releases(depth)] + [plan(i, sphere=False, depth=depth) for i in (0, 6)]
+    return dict(flood=ball(2.8) * w, plans=P, worst=max(abs(p["deg"]) for p in P), before=[rise(i, depth=depth)[1] for i in range(7)], jam_ok=all(J), jam_lift=min(p["lift"] for p in J if p), jam_worst=max(abs(p["deg"]) for p in J if p), stuck_sphere=[p["deg"] for p in J[-2:]])
 
 # ---- speed ----
 MAIN_KW, POD_KW, HOTEL, USABLE = 2000, 500, 70, 16e3
@@ -124,7 +154,7 @@ def module_net(depth=4000): return (ball(4.2) - ball(4)) * 7.85 + 40 - ball(4.2)
 def charge_hours(kw=500): return USABLE / (kw * .9)
 if __name__ == "__main__":
     for v in vessel_checks(): print({k: round(x, 2) if isinstance(x, float) else x for k, x in v.items()})
-    b = balance(); print([(n, round(m), round(d), x, z) for n, m, d, x, z in b.pop("items")]); print({k: round(v, 3) for k, v in b.items()}, flooding())
+    b = balance(); print([(n, round(m), round(d), x, z) for n, m, d, x, z in b["items"]]); print({k: round(v, 3) for k, v in b.items() if k != 'items'}, flooding())
     print(top_speed(), sprint(), range_table(), [round(propulsion(k)[1], 2) for k in (3, 5, 8, 14)], ENVELOPE, WETTED)
     for n in [None] + [t[0] for t in THRUSTERS]:
         s = np.linalg.svd(control_matrix(n) / np.array([[1, 1, 1, 10, 10, 10]]).T, compute_uv=False); print(n, len(s), round(s.min(), 2))

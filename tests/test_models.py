@@ -92,7 +92,9 @@ def test_reactors_keep_their_distance(docked):
     assert len(hot) == 2 and min(np.linalg.norm(h - c) for h in hot for c in crew) - 2.7 - 4 > 20
 def test_geometry_matches_the_weight_sheet(docked):
     V_ = lambda k, s=True: sum(M.volume() for n, g, b, M, sub, c, *_ in docked if sub == s and re.match(k, n))
-    assert V_("Battery string") == pytest.approx(naval.PODS / 2.0, rel=.05); assert V_("Emergency drop") == pytest.approx(naval.BALLAST / 7.2, rel=.03)
+    assert V_("Battery string") + V_("Forward battery string") == pytest.approx(naval.PODS / 2.0, rel=.05); assert V_("Forward battery string") == pytest.approx(naval.PODS / 2.0 * 3/7, rel=.05)
+    for r, (t, x, z) in naval.RACKS.items():
+        assert V_(f"Drop ballast, {r}") == pytest.approx(t / 7.2, rel=.03)
     assert V_("Syntactic|Flank foam") == pytest.approx(naval.FOAM_ROOM, rel=.02); assert V_("Sphere . pressure") * 4.43 == pytest.approx(586, rel=.03)
 def test_two_ways_out_of_every_ring_sphere(files):
     t = [e.Name for e in files["benthos-station"].by_type("IfcTank") if e.Name.startswith("Trunk ")]; d = collections.Counter(p for n in t for p in re.findall(r"Hub|R\d", n)); assert all(d[k] >= 3 for k in ("Hub", "R1", "R2", "R3", "R4", "R5", "R6"))
@@ -134,3 +136,16 @@ def test_headroom(docked):
 def test_services_only_files_match(files):
     for a, b in model.SYSTEMS.items():
         A, B = ({e.GlobalId for e in ifcopenshell.open(f"{D}/{x}.ifc").by_type("IfcElement")} for x in (a, b[0])); assert B < A and len(B) > 1000
+def test_drop_racks_sit_where_the_sums_put_them(files):
+    m = files["ondine-submarine"]; st = G.settings(); st.set("use-world-coords", True)
+    for r, (t, x, z) in naval.RACKS.items():
+        e = next(e for e in m.by_type("IfcElement") if e.Name == f"Drop ballast, {r}"); v = np.array(G.create_shape(st, e).geometry.verts).reshape(-1, 3); assert np.allclose((v.min(0) + v.max(0)) / 2, (x, 0, z), atol=.02)
+def test_flooded_end_spheres_can_leave(docked):
+    """Slide sphere 1 out ahead and drop sphere 7 through the belly door: nothing that stays behind may be in the way."""
+    zs = model.STA["seat"] - model.SUB["seat"]
+    stay = lambda s, ok: s[4] and not re.search(ok, s[0]) and s[5] not in NOT
+    ball = lambda x, y, z: mf.Manifold.sphere(2.97, 48).translate((30, x, zs + z))
+    out1 = r"^S1 |^(Sphere 1|Emergency air locker 1$|Conical|Viewport|Deck 1|Window|Acrylic|Bow|Nose|Chin|Manipulator|Sample|Flood|Pilot|Outer fairing|Trunk|Release|Pressure hatch|Hatch|Ring frame|Collar|Power header|Cooling water header|Oxygen header|Syntactic)"
+    out7 = r"^S7 |^(Sphere 7|Emergency air locker 7$|Deck 7|Belly|Trunk|Release|Pressure hatch|Hatch|Collar|Life-support|Scrubber|Power header|Cooling water header|Oxygen header|Fresh water fill|Waste offload)"
+    for (ok, path) in ((out1, [(22.2 + d, 0, 0) for d in (.5, 2, 5)]), (out7, [(-22.2, 0, -d) for d in (.5, 2, 4, 7)])):
+        for p in path: B = ball(*p); assert sorted({s[0] for s in docked if stay(s, ok) and (s[3] ^ B).volume() > .002}) == []

@@ -11,7 +11,13 @@ def test_formula_matches_a_real_hull():
 def test_foam_fits(): assert n.balance()["foam_use"] <= .85
 def test_floats_level_and_upright():
     b = n.balance(); assert abs(b["trim_deg"]) < 1; assert b["BG"] > .3
-def test_one_flooded_sphere_still_rises(): assert n.flooding()["net"] > 5
+@pytest.mark.parametrize("i", range(7))
+def test_any_flooded_sphere_rises_nearly_level(i): p = n.flooding()["plans"][i]; assert p["lift"] >= 5 and abs(p["deg"]) <= 15
+def test_still_rises_with_any_one_release_jammed(): f = n.flooding(); assert f["jam_ok"] and f["jam_lift"] >= 5
+def test_rise_agrees_with_the_still_boat():
+    # with nothing flooded and nothing dropped the same moment sum must give back the boat's own trim
+    b = n.balance(); assert abs(sum(m - d for _, m, d, _, _ in b["items"])) < 1e-6
+    lift, deg = n.rise(3); assert lift == pytest.approx(-n.flooding()["flood"], rel=1e-6)
 def test_speed(): assert n.top_speed() >= 14; assert n.sprint()["seconds"] < 180
 @pytest.mark.parametrize("lost", [None] + [t[0] for t in n.THRUSTERS])
 def test_full_control_after_losing_any_thruster(lost): assert np.linalg.matrix_rank(n.control_matrix(lost), tol=1) == 6

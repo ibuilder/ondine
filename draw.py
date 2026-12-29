@@ -9,7 +9,7 @@ import re, collections
 OUT = pathlib.Path("docs/drawings"); OUT.mkdir(parents=True, exist_ok=True); W, H = 420, 297; esc = html.escape
 SKIP = ("IfcGeographicElement",); FILL_MEP = dict(air="#2b9fc0", ret="#8a6fd0", cw="#2f6fd6", hw="#d8463c", waste="#7a5f36", mist="#d8262c", alarm="#e07a00", ea="#3f9130", eb="#9a45c0", chw="#0f97ad", o2="#5d7480", lamp="#e0b400", fixture="#8fa0a5", ahu="#7fb9c9")
 INSIDE = re.compile(r"^(S\d|Hub|R\d|D\d)[AB]? (?!pressure|deck|fit-out)")
-FILL = dict(pressure="#2b3a40", collar="#56676d", hatch="#e6b73a", dock="#c99a1f", deck="#7d8b8f", foam="#f3e6c4", battery="#b9dcae", fitout="#ead9c0", plant="#bcd8c8", fairing_port="#e2572b", fairing_starboard="#e2572b", pods="#c9d2d3", power="#5cab3f", powerb="#a45fc2",
+FILL = dict(release="#d61f7c", pressure="#2b3a40", collar="#56676d", hatch="#e6b73a", dock="#c99a1f", deck="#7d8b8f", foam="#f3e6c4", battery="#b9dcae", fitout="#ead9c0", plant="#bcd8c8", fairing_port="#e2572b", fairing_starboard="#e2572b", pods="#c9d2d3", power="#5cab3f", powerb="#a45fc2",
             cool="#3b93d6", supply_o2="#ffffff", supply_w="#8bb4ea", frame="#8d9a9e", foot="#a9b3b5", data="#9aa8ff", reactor="#d9d0b4", core="#e0523f", te="#f0a35a", guard="#26343a", sonar="#2d6a96", escape="#f2c93a", rotor="#3d4a4e", trim="#aebabc", raft="#5cab3f", ballast="#a8694c", arm="#d2a63a", rov="#cfd35c", shield="#cfe9f2", glass="#a8dcee")
 FILL.update(FILL_MEP)
 class M:
@@ -87,7 +87,7 @@ b, fl, sp, hv, ck = n.balance(), n.flooding(), n.sprint(), n.hover(), n.clamp();
 
 s = Sheet("O-101", "Submarine: section and deck plan", 200); k = 5
 lo, hi = s.view(sub, "section-y", .001, 242, 82, k, "Section on the centerline"); s.dim(lo[0], hi[0], 42, f"{(hi[0]-lo[0])/k:.1f} m overall"); s.vdim(82-5*k, 82+5*k, 392, "10.0 m")
-s.note(242+22.2*k, 82+2.9*k, 350, 118, "180 mm titanium sphere"); s.note(242-6*k, 82-3.8*k, 200, 50, "Syntactic foam"); s.note(242, 82+5.2*k, 264, 121, "Docking skirt"); s.note(242-6.6*k, 82+4.2*k, 176, 118, "28 t drop ballast"); s.note(242+11.1*k, 82-2.3*k, 312, 53, "Lateral thruster"); s.note(242-38.9*k, 82-1.7*k, 60, 58, "Main propulsor")
+s.note(242+22.2*k, 82+2.9*k, 350, 118, "180 mm titanium sphere"); s.note(242-6*k, 82-3.8*k, 200, 50, "Syntactic foam"); s.note(242, 82+5.2*k, 264, 121, "Docking skirt"); s.note(242-6.6*k, 82+4.2*k, 176, 118, "12 t drop ballast, one of four racks"); s.note(242+11.1*k, 82-2.3*k, 312, 53, "Lateral thruster"); s.note(242-38.9*k, 82-1.7*k, 60, 58, "Main propulsor")
 s.view(sub, "plan", -.3, 242, 178, k, "Deck plan, cut 0.7 m above the deck"); s.bar(24, 252, k, 5)
 for i, (a, c) in enumerate(model.SUB_ROOMS): s.t(150 + (i % 3)*84, 246 + (i//3)*6.5, f"S{i+1}  {a}", 3)
 S.append(s)
@@ -98,7 +98,7 @@ s.view(sub, "section-x", .001, 82, 82, k, "Docking lock, S4"); s.view(sub, "sect
 s.outside(sub, (-1, 0, 0), (0, 0, 1), 120, 200, k, "From ahead", OUTER); s.outside(sub, (1, 0, 0), (0, 0, 1), 300, 200, k, "From astern", OUTER); s.bar(24, 262, k, 2); S.append(s)
 s = Sheet("O-104", "Submarine: weight, trim and flooding")
 y = s.table(20, 26, ["Weights at 6,000 m", "Mass t", "Displaces t", "x m", "z m"], [(a, f0(m), f0(d), f"{x:+.1f}", f"{z:+.1f}") for a, m, d, x, z in b["items"]] + [("Total, neutral", f0(b["mass"]), f0(b["disp"]), "", "")], [72, 22, 26, 18, 18])
-s.table(20, y+12, ["Result", "Value", "Limit"], [("Foam used of the room available", f"{b['foam_use']*100:.0f}%", "85%"), ("Trim, level running", f"{b['trim_deg']:+.1f} deg", "1 deg"), ("Buoyancy above weight", f"{b['BG']:.2f} m", "over 0.30 m"), ("One sphere flooded", f"{f0(fl['flood'])} t heavier", ""), ("Ballast and pods released", f"{f0(fl['drop']+fl['pods'])} t lighter", ""), ("Net lift after flooding", f"{f0(fl['net'])} t up", "over 5 t"), ("Trim if an end sphere floods", f"{fl['end_sphere_trim']:.0f} deg", "OPEN ISSUE")], [72, 44, 40])
+s.table(20, y+12, ["Result", "Value", "Limit"], [("Foam used of the room available", f"{b['foam_use']*100:.0f}%", "85%"), ("Trim, level running", f"{b['trim_deg']:+.1f} deg", "1 deg"), ("Buoyancy above weight", f"{b['BG']:.2f} m", "over 0.30 m"), ("One sphere flooded", f"{f0(fl['flood'])} t heavier", ""), ("Least lift after the releases", f"{min(p['lift'] for p in fl['plans']):.0f} t up", "over 5 t"), ("Steepest rise, any one sphere", f"{fl['worst']:.0f} deg", "15 deg"), ("Steepest rise if a release jams", f"{fl['jam_worst']:.0f} deg", "OPEN ISSUE")], [72, 44, 40])
 y = s.table(200, 26, ["Pressure vessel", "Depth", "Material", "Yield factor", "Buckling"], [(v["name"], f"{v['depth']:,} m", v["mat"], f"{v['sf']:.2f}", f"{v['buckling_sf']:.1f}") for v in n.vessel_checks()], [52, 24, 42, 32, 28])
 for i, l in enumerate(["Minimum factor 1.5 on yield and on buckling.", "Spheres: thick-wall formula at the bore; classical buckling with a 0.3 knock-down.", "Tubes: long unstiffened tube with a 0.5 knock-down, which is severe for the short trunks.", "Hatches, windows, joints and fatigue are not covered. They need finite-element analysis,", "model collapse tests and a classification society."]): s.t(200, y+8+i*5.4, l, 2.9)
 S.append(s)
@@ -114,6 +114,27 @@ s.table(20, 170, ["Handling", "Value"], [("Top speed", f"{top:.1f} knots"), (f"S
 rows = [("Fish or whale strike", "Windows are 200 mm acrylic behind clear shields; 45 mm bow bars"), ("", f"One bar absorbs {n.guard_bar():.1f} kJ; an Alvin-type swordfish at 10 m/s carries {n.swordfish():.1f} kJ"), ("Animals near blades", "Guards on every duct and tunnel; dim lights when idle"), ("Nets and ropes", "Smooth skin, folding mast, shaft line cutter, pods can be dropped"), ("Fouling growth", "Copper-nickel coolers; ultraviolet lamps at windows and sensors"), ("Boats and vehicles", "Hear them early on flank sonar, go deeper, leave quietly"), ("Trawling", "Station and work sites lie far below trawling depth"), ("Tampering at the station", "Six listening posts, separate cable routes, hatches open from inside"), ("Not included", "No weapons, shocks or loud sound against animals or people")]
 s.table(150, 128, ["Risk", "Answer in the design"], rows, [44, 200]); S.append(s)
 near = lambda g, nm: True
+s = Sheet("O-106", "Submarine: flooding and emergency release"); k = 1.36; s.scale = None
+hx = np.linspace(n.STERN, n.BOW, 60); PINK = "#d61f7c"
+def rack_box(nm): m_, x, z = n.RACKS[nm]; h = m_/7.2/6; return x, z, 2.4, max(h, .6)
+for i, p in enumerate(fl["plans"]):
+    cx, cy = 62 + (i % 4)*97, 68 + (i//4)*92; Q = lambda x, z: f"{(x+6)*k:.2f},{-z*k:.2f}"; g = [f'<g transform="translate({cx},{cy}) rotate({p["deg"]:.1f})">']
+    lost = (lambda x: x > 20) if (i == 0 and p["release"]) else (lambda x: False); xs_ = [x for x in hx if not lost(x) and not (x < -35.2 and "tail" in p["drop"])]
+    g.append(f'<path d="M{" L".join([Q(x, n.hull_r(x)) for x in xs_] + [Q(x, -n.hull_r(x)) for x in xs_[::-1]])}Z" fill="#fbe5dc" stroke="#e2572b" stroke-width=".35"/>')
+    g += [f'<circle cx="{(x+6)*k:.2f}" cy="0" r="{2.98*k:.2f}" fill="{"#2f6fd6" if j == i else "#d5dcde"}" stroke="#3d4a4e" stroke-width=".25"/>' for j, x in enumerate(n.SPHERE_X) if not (j == i and p["release"])]
+    parts = {**{r: rack_box(r) for r in n.RACKS}, "forward batteries": (n.BATT_X+4, -1.8, 6, 1.7), "aft batteries": (n.BATT_X-3, -1.8, 8, 1.7), "tail": (-36.8, 0, 2.8, 3)}
+    for nm, (x, z, a_, h_) in parts.items():
+        if nm not in p["drop"]: g.append(f'<rect x="{(x-a_/2+6)*k:.2f}" y="{(-z-h_/2)*k:.2f}" width="{a_*k:.2f}" height="{h_*k:.2f}" fill="{"#9c5a3c" if "rack" in nm else "#7cc36a" if "batt" in nm else "#8b9d9c"}" opacity=".85"/>')
+    s.b.append("".join(g) + "</g>")
+    for nm in p["drop"]: x, z, a_, h_ = parts[nm]; s.b.append(f'<rect x="{cx+(x-a_/2+6)*k:.2f}" y="{cy+22-h_*k/2:.2f}" width="{a_*k:.2f}" height="{h_*k:.2f}" fill="{PINK}"/>')
+    if p["release"]: s.b.append(f'<circle cx="{cx+(n.SPHERE_X[i]+6)*k:.2f}" cy="{cy+22}" r="{2.98*k:.2f}" fill="#2f6fd6" stroke="{PINK}" stroke-width=".9"/>')
+    s.t(cx, cy-30, f"Sphere {i+1} floods: {abs(p['deg']):.0f} deg {'bow' if p['deg'] > 0 else 'stern'} down, {p['lift']:.0f} t of lift", 3.1, 700, "middle"); s.t(cx, cy-25.4, f"Before any release: {abs(fl['before'][i]):.0f} deg", 2.7, 400, "middle")
+    L_ = (["sphere " + str(i+1)] if p["release"] else []) + list(p["drop"]); w1 = ", ".join(L_[:3]); s.t(cx, cy+33, "Let go: " + w1 + ("," if len(L_) > 3 else ""), 2.7, 400, "middle"); s.t(cx, cy+37, ", ".join(L_[3:]), 2.7, 400, "middle")
+s.table(312, 120, ["Can be let go", "Lifts by"], [(a[0].upper()+a[1:], f"{v[0]:.0f} t") for a, v in n.releases().items()] + [("Flooded end sphere", f"{sum(q[0] for q in n.end_section(6)):.0f} t")], [56, 26], 2.8, 6)
+for i, l in enumerate(["Pink parts fall away. The blue sphere is flooded. Hulls are drawn at the angle they settle to while rising steadily.", "An end sphere goes only after its hatches are shut, by hand, with two people agreeing. Everyone must be out: anyone still inside is lost with it.",
+    f"If one release jams the boat still rises, but in 8 of 49 cases it does so steeper than 30 degrees, and {fl['jam_worst']:.0f} in the worst. If an end sphere will not let go it rises at {abs(fl['stuck_sphere'][0]):.0f} to {abs(fl['stuck_sphere'][1]):.0f}.",
+    "The angle before release builds up as the water comes in, so releases must fire within seconds. Flooding speed and the motion in between have not been modelled."]): s.t(20, 226+i*6, l, 3)
+S.append(s)
 s = Sheet("B-101", "Station: site plan", 500, "Benthos"); k = 2
 s.outside(dock, (0, 0, -1), (0, 1, 0), 175, 138, k, "Site plan, north up", lambda g, nm: nm not in ("Surface raft tether", "Riser float"))
 for x, y, tx, ty, l in ((8, 51, 260, 30, "Reactor module A"), (-46, -33, 60, 236, "Reactor module B"), (-24, 43, 60, 40, "Compute vessels"), (1, -29, 200, 238, "Oxygen and fresh water"), (2.2, 30, 268, 62, "Power yard A"), (-34, -25, 40, 205, "Power yard B"), (-43, 0, 40, 138, "Cargo crawler"), (18, 44, 268, 46, "AUV garages"), (30, -36, 270, 215, "Ondine at Dock 1"), (-10, 53, 100, 30, "Surface raft anchor"), (55.7, 5.6, 316, 105, "Perimeter sonar post")): s.note(175+x*k, 138-y*k, tx, ty, l)
