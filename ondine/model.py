@@ -80,7 +80,7 @@ class Kit:
     def emit(s, q, dz):
         off = np.array((0, 0, dz)) if np.isscalar(dz) else dz
         if q[0] == "mesh":
-            V = np.round(q[1] + off, 4); pl = s.m.create_entity("IfcCartesianPointList3D", V.tolist())
+            V = np.round(q[1] + off, 4) + 0.; pl = s.m.create_entity("IfcCartesianPointList3D", V.tolist())
             return s.m.create_entity("IfcTriangulatedFaceSet", Coordinates=pl, Closed=True, CoordIndex=(q[2] + 1).tolist())
         _, prof, o, d, L, x = q; X, Y, Z = basis(d, x)
         if prof[0] == "circ":
@@ -170,8 +170,8 @@ def save(m, path, title, settle=True):
     for u in m.by_type("IfcUnitAssignment"): u.Units = sorted(u.Units, key=lambda e: e.id())
     for t, f in (("IfcCartesianPoint", "Coordinates"), ("IfcDirection", "DirectionRatios"), ("IfcExtrudedAreaSolid", "Depth"), ("IfcCircleProfileDef", "Radius"), ("IfcCircleHollowProfileDef", "WallThickness")):
         for e in m.by_type(t):                                          # processors disagree in the last digit, so stop at a billionth of a meter
-            v = getattr(e, f); w = tuple(round(x, 9) + 0. for x in v) if isinstance(v, tuple) else round(v, 9)
-            if w != v: setattr(e, f, w)
+            v = getattr(e, f); w = tuple(round(x, 9) + 0. for x in v) if isinstance(v, tuple) else round(v, 9) + 0.
+            if repr(w) != repr(v): setattr(e, f, w)                     # repr, so that -0.0 counts as different from 0.0
     if settle: settle_ids(m)
     h = m.header if hasattr(m, "header") else m.wrapped_data.header
     h.file_name.name = path.split("/")[-1]; h.file_name.time_stamp = "2026-12-28T00:00:00"; h.file_description.description = ("ViewDefinition [ReferenceView_V1.2]", title); m.write(path)
@@ -558,7 +558,7 @@ def type_up(m):
     import re, ifcopenshell.util.element as ue
     sch = ifcopenshell.schema_by_name("IFC4"); T = {}
     for e in m.by_type("IfcElement"):
-        n = re.sub(r"^(S\d|Hub|R\d|D\d)[AB]? ", "", e.Name).split(":")[0]; n = re.sub(r"(,? (port|starboard)|(?<=[a-z]) ([AB]|\d(-\d)?|[AB]\d))+$", "", n); n = re.sub(r"^(Station |)?(Sphere|Deck|Trunk|Dock|Hub|R\d) ?\d?(-\d)? ?", lambda q: q[2] + " " if not q[2][0] == "R" else "", n).strip()
+        n = re.sub(r"^(S\d|Hub|R\d|D\d)[AB]? ", "", e.Name).split(":")[0]; n = re.sub(r"(,? (port|starboard)|(?<=[a-z]) ([AB]|\d(-\d)?|[AB]\d))+$", "", n); n = re.sub(r"^(Station |)?(Sphere|Deck|Trunk|Dock|Hub|R\d)\b ?\d?(-\d)? ?", lambda q: q[2] + " " if not q[2][0] == "R" else "", n).strip()
         z = ue.get_psets(e).get("Pset_Massing_MEPSizing", {}); size = z.get("NominalSize_mm"); pt = getattr(e, "PredefinedType", None)
         if size: q = api("pset.add_qto", m, product=e, name=f"Qto_{e.is_a()[3:]}BaseQuantities"); api("pset.edit_qto", m, qto=q, properties={"Length": z["Length_m"]})
         T.setdefault((e.is_a() + "Type", n[:1].upper() + n[1:] + (f", {size:.0f} mm" if size else ""), pt), []).append(e)
