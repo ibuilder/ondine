@@ -12,7 +12,7 @@ import ifcopenshell, ifcopenshell.api
 from aec_data import ifc_scaffold, edit
 from aec_data.edit_core import _body_context
 import ifcopenshell.guid
-from . import naval, services
+from . import naval, services, fabric
 from .naval import pressure, sphere_stress, cyl_stress, hull_r, crown_area, flank_area
 api = ifcopenshell.api.run
 G = 9.81
@@ -54,7 +54,7 @@ class Kit:
     IfcTriangulatedFaceSet, as Massing's own dome generator does, because web-ifc 0.0.77 (the viewer
     and .frag converter) draws nothing for IfcRevolvedAreaSolid. Real dimensions travel in the pset."""
     def __init__(s, model, T=np.eye(4)):
-        s.ti = False; s.m, s.T, s.body, s.storey, s.pfx, s.phase, s.pfx2 = model, T, _body_context(model), None, "", 0, ""; s.els, s.many, s.levels = {}, {}, None
+        s.ti = False; s.m, s.T, s.body, s.storey, s.pfx, s.phase, s.pfx2 = model, T, _body_context(model), None, "", 0, ""; s.els, s.many, s.levels, s.log, s.pads = {}, {}, None, [], {}
     def pt(s, *c): return s.m.create_entity("IfcCartesianPoint", tuple(round(float(x), 5) for x in c))
     def dr(s, *c): return s.m.create_entity("IfcDirection", tuple(float(x) for x in c))
     def prof(s, pts): return ("poly", [tuple(p) for p in pts])
@@ -90,7 +90,7 @@ class Kit:
             v = [s.pt(*p) for p in prof[1]]; P = s.m.create_entity("IfcArbitraryClosedProfileDef", "AREA", None, s.m.create_entity("IfcPolyline", v + [v[0]]))
         return s.m.create_entity("IfcExtrudedAreaSolid", P, s.m.create_entity("IfcAxis2Placement3D", s.pt(*(o + off)), s.dr(*Z), s.dr(*X)), s.dr(0, 0, 1), L)
     def add(s, cls, name, solids, tag, desc=None, predef=None, system=None, at=None, zdir=None, xdir=None, **props):
-        solids = solids if isinstance(solids, list) else [solids]
+        solids = solids if isinstance(solids, list) else [solids]; s.log += [(s.pfx + name, tag, q) for q in solids]
         el = api("root.create_entity", s.m, ifc_class=cls, name=s.pfx + name)
         if at is not None and s.levels: s.storey = s.levels[0] if (s.T @ np.r_[np.array(at, float), 1.])[2] < s.levels[2] else s.levels[1]      # services belong to the deck they serve
         if at is None:                                              # everything else sits at its own middle, on its own level
@@ -111,7 +111,7 @@ class Kit:
         dress(s.m, el, rep, tag)
         ps = api("pset.add_pset", s.m, product=el, name="Massing_Subsea")
         api("pset.edit_pset", s.m, pset=ps, properties={"Group": tag, "Phase": s.phase, **({"System": system} if system else {}), **props})
-        if cls != "IfcSpace": material(s.m, el, props.get("Material") or MATERIAL.get(tag) or ("Ti-6Al-4V" if s.ti else "HY-100 steel"))
+        if cls != "IfcSpace": material(s.m, el, props.get("Material") or ("Ti-6Al-4V" if s.ti and tag == "frame" else None) or MATERIAL.get(tag) or ("Ti-6Al-4V" if s.ti else "HY-100 steel"))
         if system and el.is_a("IfcDistributionElement"): s.enrol(el, system)
         return el
     def enrol(s, el, system):
@@ -131,10 +131,11 @@ class Kit:
 COLOR = dict(pressure="b9c7c4", collar="8b9d9c", hatch="f2c14e", dock="f2c14e", fairing_port="ff6a3d", fairing_starboard="ff6a3d", pods="f4efe2", trim="dfe7e2", frame="5e7c80", foot="486367", foam="f3dfae", battery="7cc36a",
     power="8ddc6f", powerb="d58cf0", reactor="e7e2d2", core="ff4f3a", te="ffa24d", raft="8ddc6f", cool="52b7ff", supply_o2="ffffff", supply_w="4a8fe0", data="9aa8ff", plant="9ed0b5", fitout="cfa878", deck="7d9493", rov="d8dc57", arm="e3b23c",
     ballast="9c5a3c", release="ff3fa4", light="fff6cf", glass="9fe6ff", rotor="39484a", escape="ffd23f", guard="2f3b3d", shield="bfeaf5", sonar="1f5f8b", seabed="6f8a84", space="d9e8e1")
-COLOR.update(services.COLOR)
+COLOR.update(services.COLOR); COLOR.update(fabric.COLOR)
 MATERIAL = dict(air="Aluminum", ret="Aluminum", cw="Copper-nickel", hw="Copper-nickel", waste="Stainless steel 316L", mist="Stainless steel 316L", chw="Copper-nickel", o2="Monel 400", alarm="Fire-rated cable and ABS", ea="Copper, low-smoke jacket", eb="Copper, low-smoke jacket", lamp="Aluminum", fixture="Stainless steel 316L", ahu="Aluminum",
     foam="Syntactic foam, 0.68 t/m3", glass="Cast acrylic", shield="Polycarbonate", fairing_port="Glass and carbon composite", fairing_starboard="Glass and carbon composite", pods="Glass and carbon composite", battery="Lithium-ion cells in oil",
     ballast="Cast iron", release="Ti-6Al-4V", foot="Structural steel S355", frame="Structural steel S355", guard="Ti-6Al-4V", seabed="Abyssal clay")
+MATERIAL.update(fabric.MATERIAL)
 _cache = {}
 def dress(m, el, rep, tag):
     """Every element gets a named material and a surface colour, so other viewers do not show it grey."""
@@ -274,7 +275,7 @@ def build_sub(m, bldg, T=np.eye(4), z0=0.0):
         k.add("IfcCovering", f"Belly door, {nm}", k.cut(k.rev(prof, (0, 0, 0), (1, 0, 0), 180, st), *keep), "release", "Falls open so a flooded sphere 7 can drop clear", "CLADDING")
     k.add("IfcMember", "Bow collar", k.rev([(3.0, 23.5), (3.2, 23.5), (3.2, 23.85), (3.0, 23.85)], (0, 0, 0), (1, 0, 0)), "trim")
     for x in (20.0, 13.0, 3.7, -3.7, -13.0, -20.6, -26.0):
-        r = hull_r(x) - .08; ring = k.rev([(r-.22, -.05), (r, -.05), (r, .05), (r-.22, .05)], (x, 0, 0), (1, 0, 0))
+        r = hull_r(x) - .08; ring = k.rev([(r-.22, -.05), (r-.208, -.05), (r-.208, -.006), (r-.012, -.006), (r-.012, -.05), (r, -.05), (r, .05), (r-.012, .05), (r-.012, .006), (r-.208, .006), (r-.208, .05), (r-.22, .05)], (x, 0, 0), (1, 0, 0))
         if x == -20.6: k.add("IfcMember", "Belly door rib", k.cut(ring, k.box((x, 0, 0), 1, 20, 9), k.box((x, 8.2, -9), 1, 10, 18), k.box((x, -8.2, -9), 1, 10, 18)), "release"); ring = k.cut(ring, k.box((x, 0, -9), 1, 6.4, 9))
         k.add("IfcMember", "Ring frame", ring, "frame")
     # buoyancy crown: circular segment above the spheres
@@ -341,9 +342,10 @@ def build_sub(m, bldg, T=np.eye(4), z0=0.0):
     size = {"bow rack": (2.2, 3.7), "forward rack": (2.4, 2.1), "aft rack": (2.4, 2.1), "stern rack": (2.4, 2.5)}       # length and width; height follows from the weight
     for n, (m_, x, z) in naval.RACKS.items():
         a, b = size[n]; h = m_ / 7.2 / a / b; k.add("IfcTank", f"Drop ballast, {n}", k.box((x, 0, z - h/2), a, b, h), "ballast", f"Cast iron, {m_:.0f} t. Each rack goes alone; its magnets let go if power fails, or by hand from inside", Mass_t=m_)
-    for i, x in ((1, 18.5), (6, -18.5)): k.add("IfcMember", f"Release collar S{i}-S{i+1}", k.rev([(tr + S["trunk_t"] + .02, -.18), (tr + S["trunk_t"] + .26, -.18), (tr + S["trunk_t"] + .26, .18), (tr + S["trunk_t"] + .02, .18)], (x, 0, 0), (1, 0, 0)), "release", "Splits the trunk so a flooded end sphere can go. Works only with both hatches shut, two people, by hand")
-    r = hull_r(-35.2) - .08; k.add("IfcMember", "Tail release ring", k.rev([(r-.3, -.12), (r, -.12), (r, .12), (r-.3, .12)], (-35.2, 0, 0), (1, 0, 0)), "release", "Lets the main motor and propulsor go, 24 t")
-    r = hull_r(20.3) - .08; k.add("IfcMember", "Nose release ring", k.cut(k.rev([(r-.3, .06), (r, .06), (r, .3), (r-.3, .3)], (20.0, 0, 0), (1, 0, 0)), k.ball((20.4, 0, -3.45), .46)), "release", "The nose, arms and basket leave with sphere 1")
+    ring_ = lambda a, b, c, d, x: k.rev([(a, c), (b, c), (b, d), (a, d)], (x, 0, 0), (1, 0, 0)); hollow = lambda a, b, c, d, x, t=.015: k.cut(ring_(a, b, c, d, x), ring_(a+t, b-t, c+t, d-t, x))
+    for i, x in ((1, 18.5), (6, -18.5)): k.add("IfcMember", f"Release collar S{i}-S{i+1}", hollow(tr + S["trunk_t"] + .02, tr + S["trunk_t"] + .26, -.18, .18, x, .03), "release", "Splits the trunk so a flooded end sphere can go. Works only with both hatches shut, two people, by hand")
+    r = hull_r(-35.2) - .08; k.add("IfcMember", "Tail release ring", hollow(r-.3, r, -.12, .12, -35.2), "release", "Lets the main motor and propulsor go, 24 t")
+    r = hull_r(20.3) - .08; k.add("IfcMember", "Nose release ring", k.cut(hollow(r-.3, r, .06, .3, 20.0), k.ball((20.4, 0, -3.45), .46)), "release", "The nose, arms and basket leave with sphere 1")
     # belly mating trunk
     zt, zb = -math.sqrt(ro**2 - tr**2) + .02, S["seat"]
     k.add("IfcTank", "Mating trunk", k.tube((0, 0, zt), (0, 0, zb + .3), tw, S["trunk_t"]), "pressure", "Vertical access, two hatches", "PRESSUREVESSEL", Material=S["mat"])
@@ -351,7 +353,8 @@ def build_sub(m, bldg, T=np.eye(4), z0=0.0):
     for zz in (zt - .35, zb + .85):
         h = k.add("IfcDoor", "Lock hatch", k.ext(k.circ(tr - .01), (0, 0, zz), (0, 0, 1), .11), "hatch"); h.OverallWidth = 2*tr; h.OverallHeight = 2*tr
     services.submarine(k, X, holes)
-    for i, x in enumerate(X): k.add("IfcSlab", f"Deck {i+1}", k.cut(slabs[i], *[k.ext(k.circ(r), (x+a, b, -1.3), (0, 0, 1), .5) for a, b, r in holes[i]]), "deck", predef="FLOOR")
+    for i, x in enumerate(X): k.add("IfcSlab", f"Deck {i+1}", k.cut(slabs[i], *[k.ext(k.circ(r), (x+a, b, -1.3), (0, 0, 1), .5) for a, b, r in holes[i]]), "deck", "Aluminum sandwich panel, 80 mm with 5 mm faces; no beams below, so services stay reachable", predef="FLOOR")
+    fabric.submarine(k, X, math.sqrt(ri**2 - 1) - .06, holes, view)
     return k
 # ---------- station: seabed at z = 0 ----------
 MODS = [("Hub", "Command and communications", "Life support plant A"), ("R1", "Dock lobby and stores", "Supply manifold"), ("R2", "Wet lab", "Pressurised aquaria"),
@@ -420,13 +423,15 @@ def build_station(m, bldg):
         k.storey = s0; k.add("IfcMember", "Sphere saddle ring", k.rev([(R-.25, -.3), (R+.35, -.3), (R+.35, .3), (R-.05, .3)], (c[0], c[1], zc), up), "frame")
         for j in range(3):
             a = math.atan2(c[1], c[0]) + math.pi/3 + j*2*math.pi/3 if sph else j*2*math.pi/3 + math.pi/3
-            q = np.array((c[0]+R*math.cos(a), c[1]+R*math.sin(a), 0)); f = np.array((c[0]+(R+.9)*math.cos(a), c[1]+(R+.9)*math.sin(a), 0))
+            q = np.array((c[0]+R*math.cos(a), c[1]+R*math.sin(a), 0)); f = np.array((c[0]+(R+.9)*math.cos(a), c[1]+(R+.9)*math.sin(a), 0)); q_ = fabric.CAN
             k.add("IfcColumn", "Raking leg", k.tube(f+up*.5, q+up*(zc-.25), .32, .05), "frame")
-            k.add("IfcFooting", "Suction caisson and mudmat", [k.ext(k.circ(1.3), f, up, .5), k.tube(f, f-up*4, 1.1, .05)], "foot", "Pumped into the clay, reversible", "CAISSON_FOUNDATION")
+            k.add("IfcFooting", "Suction caisson and mudmat", [k.ext(k.circ(q_["mat"]), f, up, .5), k.tube(f, f-up*q_["L"], q_["d"]/2, q_["t"])], "foot", "3 m across and 10 m deep, pumped into the clay, reversible", "CAISSON_FOUNDATION")
     for c in C: feet(c, ri, 3.35, Z - 2.75, True)
     for D in (D1, D2): feet(D, dri, 2.5, Z - 2.1, True)
     for i in range(1, 7):
         a, b = C[i], C[i % 6 + 1]; d = (b-a)/np.linalg.norm(b-a); k.add("IfcBeam", "Base ring brace", k.tube(a*np.array((1,1,0)) + d*3.4 + up*(Z-2.75), b*np.array((1,1,0)) - d*3.4 + up*(Z-2.75), .22, .03), "frame")
+    for i in range(1, 7):
+        d = nrm(C[i]-C[0]); a = C[0]*np.array((1,1,0)) + up*(Z-2.75); k.add("IfcBeam", "Base spoke brace", [k.tube(a + d*3.3 - up*.8, a + d*(S["ring"]-3.3) - up*.8, .22, .03)] + [k.tube(a + d*q - up*.8, a + d*q - up*.25, .18, .03) for q in (3.5, S["ring"]-3.5)], "frame", "Ties the hub to the ring, so the trunks carry people and not the ground motion")
     # submarine cradle
     k.phase = 7
     zk = S["seat"] - SUB["seat"] - 5.0; X0 = S["dock_x"]
@@ -535,7 +540,8 @@ def build_station(m, bldg):
     k.storey = s3; k.add("IfcCommunicationsAppliance", "Acoustic mast", [k.tube((0, 0, Z+ro-.1), (0, 0, Z+ro+9), .18)] + [k.tube((-1.6, 0, Z+ro+h), (1.6, 0, Z+ro+h), .06) for h in (5, 7)] + [k.ball((0, 0, Z+ro+9.2), .4)], "trim")
     k.add("IfcLightFixture", "Mast lights", [k.ball((x, 0, Z+ro+h), .22, 8) for x in (-1.6, 1.6) for h in (5, 7)], "light")
     services.station(k, C, (D1, D2), Z, ro, MODS, (s1, s2), holes); services.link(k)
-    for st, nm, slab, h, c, ph, z in slabs: k.storey, k.phase = st, ph; k.add("IfcSlab", nm, k.cut(slab, *[k.ext(k.circ(r), (a, b, c[2]+z-.3), up, .5) for a, b, r in holes[h]]), "deck", predef="FLOOR")
+    for st, nm, slab, h, c, ph, z in slabs: k.storey, k.phase = st, ph; k.add("IfcSlab", nm, k.cut(slab, *[k.ext(k.circ(r), (a, b, c[2]+z-.3), up, .5) for a, b, r in holes[h]]), "deck", "Steel sandwich panel, 100 mm with 5 mm faces", predef="FLOOR")
+    fabric.station(k, C, (D1, D2), MODS, (s1, s2), holes, ports, Z, ([(C[1]-D1, tr), (up, .6)], [(C[4]-D2, tr), (up, .6)]), [2 if i == 0 else 3 if i in (1, 4) else 4 for i in range(7)])
     k.phase = 0; k.storey = s0; k.add("IfcGeographicElement", "Seabed datum", k.ext(k.circ(62), (0, 0, -.4), up, .4), "seabed", "Nominal abyssal clay at 4,000 m", "TERRAIN")
     return k
 

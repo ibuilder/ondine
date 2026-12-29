@@ -11,7 +11,7 @@ SKIP = ("IfcGeographicElement",); FILL_MEP = dict(air="#2b9fc0", ret="#8a6fd0", 
 INSIDE = re.compile(r"^(S\d|Hub|R\d|D\d)[AB]? (?!pressure|deck|fit-out)")
 FILL = dict(release="#d61f7c", pressure="#2b3a40", collar="#56676d", hatch="#e6b73a", dock="#c99a1f", deck="#7d8b8f", foam="#f3e6c4", battery="#b9dcae", fitout="#ead9c0", plant="#bcd8c8", fairing_port="#e2572b", fairing_starboard="#e2572b", pods="#c9d2d3", power="#5cab3f", powerb="#a45fc2",
             cool="#3b93d6", supply_o2="#ffffff", supply_w="#8bb4ea", frame="#8d9a9e", foot="#a9b3b5", data="#9aa8ff", reactor="#d9d0b4", core="#e0523f", te="#f0a35a", guard="#26343a", sonar="#2d6a96", escape="#f2c93a", rotor="#3d4a4e", trim="#aebabc", raft="#5cab3f", ballast="#a8694c", arm="#d2a63a", rov="#cfd35c", shield="#cfe9f2", glass="#a8dcee")
-FILL.update(FILL_MEP)
+FILL.update(FILL_MEP); import draw_fabric; FILL.update(draw_fabric.FILL_FAB)
 class M:
     def __init__(s, name):
         s.f = ifcopenshell.open(f"docs/ifc/{name}.ifc"); s.bake = [b for b in drawings.bake(s.f) if b[1] not in SKIP + ("IfcSpace",)]; s.g, s.nm = {}, {}
@@ -80,7 +80,7 @@ class Sheet:
         s.t(344, y+5, "Date", 2.3, c="#5d7076"); s.t(344, y+12, "29 Dec 2026", 3.2, 700); s.t(382, y+5, "Sheet", 2.3, c="#5d7076"); s.t(382, y+13, s.no, 5.4, 700)
         tb, s.b = s.b, o; return "".join(f + tb + o + ["</svg>"])
 
-INNER = sv.MEP + ("foam", "battery", "power", "powerb", "cool", "supply_o2", "supply_w", "deck", "fitout", "plant", "collar", "hatch", "rov", "ballast", "frame", "glass")
+INNER = sv.MEP + draw_fabric.fb.TAGS + ("keel", "bearing", "foam", "battery", "power", "powerb", "cool", "supply_o2", "supply_w", "deck", "fitout", "plant", "collar", "hatch", "rov", "ballast", "frame", "glass")
 OUTER = lambda g, nm: g not in INNER and "tunnel" not in nm.lower() and "rotor" not in nm.lower() or "grille" in nm or nm in ("Main propulsor rotor",)
 sub, sta, dock = M("ondine-submarine"), M("benthos-station"), M("station-with-submarine-docked"); S = []
 b, fl, sp, hv, ck = n.balance(), n.flooding(), n.sprint(), n.hover(), n.clamp(); top = n.top_speed(); f0 = lambda v: f"{v:,.0f}"
@@ -286,6 +286,7 @@ s.outside(sta, (0, 0, -1), (0, 1, 0), 150, 128, 4 * .52, "Ring mains, hub and lo
 s.table(282, 30, ["Line", "Level", "Feeds"], [(a, f"+{z:.1f} m", b_) for a, z, b_ in (("Waste water ring", 8.0, "Out to the holding tank"), ("Oxygen ring A", 8.7, "Every sphere"), ("Power ring A", 9.2, "Every sphere, both locks"), ("Cooling ring A", 7.9, "Every sphere, inner side"), ("Power ring B", 12.6, "Every sphere, both locks"), ("Oxygen ring B", 13.1, "Every sphere"), ("Fresh water ring", 13.6, "Every sphere"), ("Cooling ring B", 14.1, "Every sphere, inner side"))], [44, 20, 50])
 for i, l in enumerate(["A lines run below the trunks, B lines above them,", "so one accident cannot reach both.", "The hub is fed by six radial lines between the trunks.", "Seawater stays outside. The coolers give heat to the sea", "through fresh-water loops with no opening to the ocean."]): s.t(282, 92+i*5.6, l, 2.9)
 s.scale = 480; S.append(s)
+S += draw_fabric.sheets(globals())
 # schedules and checks
 from aec_data import mep, mep_sizing, mep_graph
 def sched(m):
@@ -315,7 +316,7 @@ W1, W2 = (sum(v[1] for v in q.values())/1e3 for q in (q1, q2))
 s.table(20, 92, ["Design sum", "Submarine", "Station"], [("Air through each sphere", f"{min(sv.airflow(v) for q, v in sv.AIR_KW.items() if q[0]=='S')*sv.CFM:.0f} to {max(sv.airflow(v) for q, v in sv.AIR_KW.items() if q[0]=='S')*sv.CFM:.0f} CFM", f"{min(sv.airflow(v) for q, v in sv.AIR_KW.items() if q[0]!='S')*sv.CFM:.0f} to {max(sv.airflow(v) for q, v in sv.AIR_KW.items() if q[0]!='S')*sv.CFM:.0f} CFM"),
     ("Stored mist water, minutes at full flow", f"{sv.MIST['sub_l']/(3*sv.MIST['head'])/60:.0f} min a sphere", f"{sv.MIST['sta_l']/(5*sv.MIST['head'])/60:.0f} min a sphere, {sv.MIST['dock_l']/(2*sv.MIST['head'])/60:.0f} in a lock"), ("Fresh water inside", f"{f0(sv.WATER['sub_tanks']*sv.WATER['sub_l'])} L, {sv.water_days():.0f} days at {sv.WATER['per_day']} L a person", f"{f0(sv.WATER['sta_tanks']*sv.WATER['sta_l'])} L, topped up from the yard tanks"),
     ("Pumping waste out against the sea", "At the dock only", f"{sv.transfer_kw(4000):.1f} kW for 200 L an hour"), ("Connected electrical load, services only", f"{W1:.0f} kW against a {n.HOTEL} kW ship-service budget", f"{W2:.0f} kW against {n.LOADS['hotel']} kW"), ("Weight of these services in the hulls", f"about {sv.sub_mass():.0f} t of the 56 t interior allowance", "Not critical; the station must stay heavy")], [84, 146, 146], 2.9, 6.6)
-for i, l in enumerate(["Limits of these checks", "Massing's rules are written for buildings on land. They catch sizing and connection mistakes; they are not a design to a submarine or diving-system standard.", "Its friction check adds straight runs only. Fittings, valves and coils are not counted.", "NFPA 13 areas are for ordinary sprinklers. Water mist needs fire tests of the real space before the spacing can be trusted.", "The sea chills the hull, so the locks have heaters and real cooling loads will be lower than shown. Condensation on the hull still needs a design.", "Not modelled: wiring to thrusters, sonar and arms, gas bottles for the closed-hatch case, controls, supports, insulation and slopes on drains.", "A licensed engineer and a classification society would have to design and approve the real thing."]): s.t(20, 150+i*6.2, l, 3.4 if i == 0 else 2.9, 700 if i == 0 else 400)
+for i, l in enumerate(["Limits of these checks", "Massing's rules are written for buildings on land. They catch sizing and connection mistakes; they are not a design to a submarine or diving-system standard.", "Its friction check adds straight runs only. Fittings, valves and coils are not counted.", "NFPA 13 areas are for ordinary sprinklers. Water mist needs fire tests of the real space before the spacing can be trusted.", "The sea chills the hull, so real cooling loads will be lower than shown. The lining that keeps condensation off is on A-301.", "Not modelled: wiring to thrusters, sonar and arms, gas bottles for the closed-hatch case, controls, supports, pipe insulation and slopes on drains.", "A licensed engineer and a classification society would have to design and approve the real thing."]): s.t(20, 150+i*6.2, l, 3.4 if i == 0 else 2.9, 700 if i == 0 else 400)
 S.append(s)
 cover = Sheet("G-001", "Cover and drawing index"); cover.t(20, 34, "Ondine and Benthos Station", 11, 700); cover.t(20, 44, "A 6,000 m research submarine and the 4,000 m station it docks at", 4.4)
 im = pathlib.Path("tools/cover.b64")

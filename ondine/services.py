@@ -147,7 +147,7 @@ def submarine(k, X, deck):
     for sy, L, nm in ((1, "A", "port"), (-1, "B", "starboard")):
         p = seg(k, "IfcCableSegment", f"Pod feeder {L}", (8.0, sy*5.8, -1.8), (8.0, sy*3.8, -1.55), .12, f"Power {L}", desc="Runs inside the pylon; parts at a wet-mate plug when a pod is dropped"); join(k, by(k, f"Battery string, {nm}"), p, (8.0, sy*5.8, -1.8), "Cable"); join(k, by(k, f"Forward battery string, {nm}"), by(k, f"Battery string, {nm}"), (naval.BATT_X + 1, sy*6.6, -1.8), "Cable"); join(k, p, by(k, f"Power header {L}"), (8.0, sy*3.8, -1.55), "Cable")
         for j, x in enumerate((12.5, -14.5)):
-            n = Net(k, "Keel", f"Cooling water {L}", "Pipe", size=.14); a, z = A3(x, sy*2.5, -3.80), A3(x, sy*3.68, -2.0); n.end(a, k.many[f"Keel cooler {L}"][j], source=True); n.path(a, A3(x, sy*3.75, -2.85), z); n.end(z, by(k, f"Cooling water header {L}"), coolant(sum(v for n_, v in AIR_KW.items() if n_[0] == "S")) / 2); n.build(f"cooler {L} line")
+            n = Net(k, "Keel", f"Cooling water {L}", "Pipe", size=.14); a, z = A3(x, sy*2.5, -3.80), A3(x, sy*3.60, -1.95); n.end(a, k.many[f"Keel cooler {L}"][j], source=True); n.path(a, A3(x, sy*2.85, -2.5), A3(x, sy*2.95, -1.95), z)      # up inside the keel girder, over the top of it; n.end(z, by(k, f"Cooling water header {L}"), coolant(sum(v for n_, v in AIR_KW.items() if n_[0] == "S")) / 2); n.build(f"cooler {L} line")
     for i, x0 in enumerate(X):
         S = f"S{i+1}"; e = -1 if i == 0 else 1; pe = 1 if i in (0, 6) else -1; C = A3(x0, 0, 0); fix = SUB_FIX.get(i); pm = -1 if fix == "head" else 1; hole = deck[i]
         P = lambda x, y, z: C + A3(e*x, y, z)                         # duct side

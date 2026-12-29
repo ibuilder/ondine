@@ -35,3 +35,17 @@ from ondine import services as sv
 def test_mist_lasts(): assert sv.MIST["sub_l"] / (3 * sv.MIST["head"]) > 300 and sv.MIST["sta_l"] / (5 * sv.MIST["head"]) > 300 and sv.MIST["dock_l"] / (2 * sv.MIST["head"]) > 240
 def test_water_lasts_a_mission(): assert sv.water_days() >= 10
 def test_services_fit_the_interior_weight(): assert sv.sub_mass() < .25 * 56
+
+from ondine import fabric as fb
+@pytest.mark.parametrize("c", fb.checks(), ids=lambda c: c["name"])
+def test_structure(c): assert c["sf"] >= c["need"]
+@pytest.mark.parametrize("c", fb.footings(), ids=lambda c: c["name"])
+def test_caissons_hold(c): assert c["cap"] >= c["need"] * c["load"]
+def test_first_caissons_would_have_failed(): assert fb.caisson(4.0, 2.2) < fb.station_loads()["flooded"] / 3
+@pytest.mark.parametrize("k", fb.DECK)
+def test_decks_are_stiff(k): d = fb.deck(k); assert d["sag_mm"] <= d["limit_mm"]
+def test_deck_gap_is_wider_than_the_shrinkage(): assert fb.moves()["radius_mm"] * 1.5 < 60 and fb.moves()["station_mm"] * 1.5 < 50
+def test_lining_face_stays_above_the_dew_point():
+    for r in (2.8, 4.0): w = fb.warmth(r, rh=.7); assert w["face"] > w["dew"] + 2
+def test_outer_structure_is_no_heavier_in_water_than_the_weight_sheet_allows(): o = fb.outer(); assert o["net"] <= o["allowed"]
+def test_interior_weight_leaves_room(): assert fb.interior()[-1][1] > 25

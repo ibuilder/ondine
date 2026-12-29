@@ -38,8 +38,9 @@ def test_every_part_is_a_closed_solid(docked):
 JOIN = [{"pressure", "collar"}, {"pressure", "dock"}, {"pressure", "frame"}, {"pressure", "hatch"}, {"fairing", "pods"}, {"fairing", "trim"}, {"fairing", "arm"}, {"fairing", "guard"}, {"fairing", "sonar"}, {"fairing", "frame"}, {"fairing", "light"},
         {"pods", "trim"}, {"pods", "frame"}, {"trim", "guard"}, {"trim", "rotor"}, {"frame", "foot"}, {"frame", "supply"}, {"frame", "data"}, {"power", "foot"}, {"power", "foam"}, {"power", "frame"}, {"arm"}, {"collar", "glass"}, {"pressure", "glass"},
         {"pressure", "power"}, {"pressure", "supply"}, {"pressure", "cool"}, {"escape", "dock"}, {"escape", "pressure"}, {"escape", "foam"}, {"light", "trim"}, {"reactor", "frame"}, {"reactor", "cool"}, {"cool"}, {"power"}, {"supply"}, {"collar"}, {"frame"}, {"battery", "power"}, {"guard", "rotor"},
-        {"trim", "pressure"}, {"frame", "arm"}, {"deck", "fitout"}, {"deck", "plant"}, {"foam", "frame"}, {"guard"}, {"data", "plant"}, {"core", "plant"}, {"core"}, {"pods"}, {"escape", "hatch"}, {"data", "pressure"}, {"data"}]
-kin = lambda g: "fairing" if g.startswith("fairing") else "supply" if g.startswith("supply") else "power" if g in ("powerb", "raft", "power") else g
+        {"trim", "pressure"}, {"frame", "arm"}, {"deck", "fitout"}, {"deck", "plant"}, {"foam", "frame"}, {"guard"}, {"data", "plant"}, {"core", "plant"}, {"core"}, {"pods"}, {"escape", "hatch"}, {"data", "pressure"}, {"data"},
+        {"keel"}, {"keel", "frame"}, {"keel", "release"}, {"keel", "foam"}, {"bearing", "pressure"}, {"floor", "fitout"}, {"floor", "plant"}, {"lining", "pressure"}]
+kin = lambda g: "fairing" if g.startswith("fairing") else "supply" if g.startswith("supply") else "power" if g in ("powerb", "raft", "power") else "floor" if g[:3] == "fl_" else "lining" if g[:3] in ("wl_", "cl_") or g == "insul" else g
 MEP = set(services.MEP); NOT = ("IfcSpace", "IfcGeographicElement")
 def meant(a, b):
     """Service parts that touch other work on purpose, named one by one."""
@@ -149,3 +150,33 @@ def test_flooded_end_spheres_can_leave(docked):
     out7 = r"^S7 |^(Sphere 7|Emergency air locker 7$|Deck 7|Belly|Trunk|Release|Pressure hatch|Hatch|Collar|Life-support|Scrubber|Power header|Cooling water header|Oxygen header|Fresh water fill|Waste offload)"
     for (ok, path) in ((out1, [(22.2 + d, 0, 0) for d in (.5, 2, 5)]), (out7, [(-22.2, 0, -d) for d in (.5, 2, 4, 7)])):
         for p in path: B = ball(*p); assert sorted({s[0] for s in docked if stay(s, ok) and (s[3] ^ B).volume() > .002}) == []
+
+# ---------- structure and finishes ----------
+from ondine import fabric as fb
+def test_outer_structure_takeoff_matches_the_model(docked):
+    V_ = collections.Counter()
+    for n_, g, b, M, sub, c, *_ in docked:
+        if sub: V_["fairing" if g.startswith("fairing") or n_.startswith("Belly door,") else "shell" if "pod shell" in n_ else "fin" if g == "pods" else g] += M.volume()
+    for nm, v, rho, k in fb.OUTER: assert V_[k] == pytest.approx(v, rel=.06 if k != "guard" else .15), nm
+def test_keel_girders_are_unbroken(docked):
+    for s in docked:
+        if s[0].startswith("Keel girder"):
+            assert len(s[3].decompose()) == 1; Y = s[2][:, 1]          # docked, the boat lies along y
+            for y in np.linspace(Y[0] + .05, Y[1] - .05, 700): a = (s[3] ^ mf.Manifold.cube((60, .002, 60), True).translate((30, y, 20))).volume() / .002; assert a > .6 * .0284, y
+def test_every_deck_rests_on_its_brackets(docked):
+    N = collections.Counter(s[0].split(" ")[0] for s in docked if s[0].endswith("deck bracket")); assert len(N) == 23 and min(N.values()) >= 10
+def test_every_room_has_its_finishes(files):
+    for f in SERV:
+        have = collections.defaultdict(set)
+        for e in files[f].by_type("IfcCovering"):
+            p = ue.get_psets(e)["Massing_Subsea"]
+            if p.get("Finish"): have[e.Name.split(" ")[0]].add(p["Finish"]); assert p["Area_m2"] > 10
+        rooms = {s.LongName for s in files[f].by_type("IfcSpace")}; assert rooms == set(have)
+        for r in rooms: assert set(fb.ROOM[r].split()) <= have[r]
+def test_linings_cover_the_hull(files):
+    """At least 85 percent of each submarine sphere is behind lining, floor edge and hatches excepted."""
+    A = collections.Counter()
+    for e in files["ondine-submarine"].by_type("IfcCovering"):
+        p = ue.get_psets(e)["Massing_Subsea"]
+        if p.get("Finish", "F")[0] in "WCI": A[e.Name[:2]] += p["Area_m2"]
+    assert len(A) == 7 and min(A.values()) > .85 * 4 * np.pi * 2.77**2
