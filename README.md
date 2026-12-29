@@ -1,84 +1,126 @@
 # Ondine and Benthos Station
 
-A concept for a 6,000 m research submarine (Ondine) and the 4,000 m seabed station it docks at (Benthos Station). The models are IFC4, built through [Massing](https://github.com/ibuilder/massing).
+[![check](https://github.com/ibuilder/ondine/actions/workflows/check.yml/badge.svg)](https://github.com/ibuilder/ondine/actions/workflows/check.yml)
 
-**This is a concept, not a design anyone could build from.** Simple formulas set the sizes. Nothing here has had finite-element analysis, model tests, a nuclear review or a classification society.
+A concept for a crewed research submarine that works at 6,000 m, and the seabed station that resupplies it at 4,000 m. It includes full IFC models, 55 drawings, tested engineering sums and a cost workbook, all generated from code through [Massing](https://github.com/ibuilder/massing).
 
-## What is here
+**[See it live](https://ibuilder.github.io/ondine/)**: 3D model, [IFC viewer](https://ibuilder.github.io/ondine/models.html), [drawings](https://ibuilder.github.io/ondine/drawings.html), [costs](https://ibuilder.github.io/ondine/cost.html), [guide](https://ibuilder.github.io/ondine/guide.html)
+
+![Ondine approaching Benthos Station](docs/img/cover.jpg)
+
+**Not for construction.** Simple formulas set the sizes. No engineer, naval architect, nuclear regulator or classification society has reviewed any of it. See [what is built and what is missing](CAPABILITIES.md).
+
+## At a glance
+
+|  | Ondine | Benthos Station |
+| --- | --- | --- |
+| What it is | Battery-powered research submarine | Permanent seabed lab and dock |
+| Depth | 6,000 m | 4,000 m |
+| People | 12 | 16 |
+| Pressure hull | Seven titanium spheres in a line | Seven steel spheres in a ring, plus two locks |
+| Size | 67.6 m long | Spheres 8 m across inside, ring 30 m across |
+| Power | 20 MWh of batteries | Two reactors and a shore cable, 1,000 kW each, and 40 MWh of batteries |
+| Speed and range | 14.7 knots; 871 km at 3 knots | Fixed in place |
+| Model | 1,792 parts, 7 rooms | 4,227 parts, 16 rooms |
+
+Building both would cost about $8.7 billion in the middle case, with a range of $3.4 billion to $24.5 billion. Most prices are judgment.
+
+## Inside the submarine
+
+![Cutaway of the seven spheres](docs/img/submarine-cutaway.jpg)
+
+| Sphere | Room | Notes |
+| --- | --- | --- |
+| S1 | Observation and piloting | Bow sphere, five acrylic viewports |
+| S2 | Command and sonar | Navigation, sonar, vehicle control |
+| S3 | Wet lab and life support A | Sample transfer; first scrubber and oxygen set |
+| S4 | Docking lock and refuge | Belly hatch; bus tie; emergency battery |
+| S5 | Galley and mess | 12 seats in two sittings |
+| S6 | Berthing | 12 bunks |
+| S7 | Machinery and life support B | Unattended when closed up; second scrubber and oxygen set |
+
+## The station
+
+![Benthos Station](docs/img/station.jpg)
+
+The submarine docks at one end of a straight aisle and cargo lands at the other. Labs, cabins, the mess and the medical bay sit around the ring. The reactors, batteries, tanks and compute vessels stay outside. If any one sphere is shut, the others stay connected.
+
+## Guide
+
+| Page | What it covers |
+| --- | --- |
+| [Overview](docs/guide/01-overview.md) | The two vessels, and why they look this way |
+| [The submarine](docs/guide/02-submarine.md) | Rooms, weight, speed and thrusters |
+| [The station](docs/guide/03-station.md) | Rooms, outside equipment, docking and build order |
+| [Power and services](docs/guide/04-power-and-services.md) | Power, air, cooling, water and fire systems |
+| [Structure and finishes](docs/guide/05-structure-and-finishes.md) | Hull strength, frames, foundations, floors and linings |
+| [Safety](docs/guide/06-safety.md) | Flooding, escape, fire, animals and boats |
+| [IFC models](docs/guide/07-models.md) | The five files, coordinates and data on each part |
+| [Drawings](docs/guide/08-drawings.md) | Every sheet and what it shows |
+| [Cost and plan](docs/guide/09-cost-and-plan.md) | Cost, income, phases and the spreadsheet |
+| [Calculations](docs/guide/10-calculations.md) | Formulas, assumptions and what they leave out |
+| [Research behind the design](docs/guide/11-research.md) | What the research changed, with every source |
+| [Code and rebuilding](docs/guide/12-code.md) | Files, rebuild steps, tests and common changes |
+
+## Drawings
+
+| Set | Sheets |
+| --- | --- |
+| Cover | [G-001](docs/drawings/G-001.pdf) |
+| Submarine | [O-101](docs/drawings/O-101.pdf), [O-102](docs/drawings/O-102.pdf), [O-103](docs/drawings/O-103.pdf), [O-104](docs/drawings/O-104.pdf), [O-105](docs/drawings/O-105.pdf), [O-106](docs/drawings/O-106.pdf) |
+| Station | [B-101](docs/drawings/B-101.pdf), [B-102](docs/drawings/B-102.pdf), [B-103](docs/drawings/B-103.pdf), [B-201](docs/drawings/B-201.pdf), [B-202](docs/drawings/B-202.pdf) |
+| Structure | [S-001](docs/drawings/S-001.pdf), [S-002](docs/drawings/S-002.pdf), [S-101](docs/drawings/S-101.pdf), [S-102](docs/drawings/S-102.pdf), [S-103](docs/drawings/S-103.pdf), [S-201](docs/drawings/S-201.pdf), [S-202](docs/drawings/S-202.pdf), [S-203](docs/drawings/S-203.pdf), [S-204](docs/drawings/S-204.pdf) |
+| Finishes | [A-101](docs/drawings/A-101.pdf), [A-201](docs/drawings/A-201.pdf), [A-202](docs/drawings/A-202.pdf), [A-102](docs/drawings/A-102.pdf), [A-203](docs/drawings/A-203.pdf), [A-301](docs/drawings/A-301.pdf), [A-401](docs/drawings/A-401.pdf), [A-402](docs/drawings/A-402.pdf) |
+| Mechanical | [M-101](docs/drawings/M-101.pdf), [M-102](docs/drawings/M-102.pdf), [M-201](docs/drawings/M-201.pdf), [M-202](docs/drawings/M-202.pdf), [M-301](docs/drawings/M-301.pdf), [M-302](docs/drawings/M-302.pdf), [M-303](docs/drawings/M-303.pdf), [M-304](docs/drawings/M-304.pdf), [M-203](docs/drawings/M-203.pdf), [M-311](docs/drawings/M-311.pdf), [M-312](docs/drawings/M-312.pdf), [M-401](docs/drawings/M-401.pdf), [M-402](docs/drawings/M-402.pdf), [M-403](docs/drawings/M-403.pdf) |
+| Electrical | [E-201](docs/drawings/E-201.pdf), [E-301](docs/drawings/E-301.pdf), [E-302](docs/drawings/E-302.pdf), [E-101](docs/drawings/E-101.pdf), [E-102](docs/drawings/E-102.pdf) |
+| Plumbing | [P-201](docs/drawings/P-201.pdf), [P-301](docs/drawings/P-301.pdf), [P-302](docs/drawings/P-302.pdf) |
+| Fire | [F-201](docs/drawings/F-201.pdf), [F-301](docs/drawings/F-301.pdf), [F-302](docs/drawings/F-302.pdf) |
+| Construction | [C-101](docs/drawings/C-101.pdf) |
+
+[Download the full set](docs/drawings/drawing-set.pdf) or read [what each sheet shows](docs/guide/08-drawings.md).
+
+[![Submarine section and deck plan](docs/img/O-101.jpg)](docs/drawings/O-101.pdf)
+
+## What is in the repository
 
 | Path | What it holds |
 | --- | --- |
-| `docs/` | The website: 3D overview, IFC viewer and PDF drawing viewer. It works offline apart from the web font |
-| `docs/ifc/` | Five IFC4 models: submarine, station, both docked, and the services of each on their own |
-| `docs/drawings/` | 55 A3 sheets as PDF, singly and as `drawing-set.pdf` |
-| `ondine/model.py` | Generates the models |
-| `ondine/services.py` | Mechanical, electrical, plumbing, water mist and fire alarm systems, sized from flow |
-| `ondine/fabric.py`, `draw_fabric.py` | Keel, frames, deck brackets, linings and floors, with the structural and warmth sums |
-| `ondine/naval.py` | Weight, trim, pressure, speed, control and power sums |
-| `tests/` | 111 checks on the sums and the models, plus a browser run of every page |
-
-## Turn on the website
-
-1. The repository must be public. GitHub's free plan needs this for Pages.
-2. Settings > Pages > Deploy from a branch > `main`, folder `/docs`.
-
-It will appear at `https://ibuilder.github.io/ondine/`.
-
-To see it on your own computer: `python -m http.server -d docs`, then open `http://localhost:8000`.
+| [`docs/ifc/`](docs/ifc) | Five IFC4 models |
+| [`docs/drawings/`](docs/drawings) | 55 A3 sheets, singly and as one PDF |
+| [`docs/ondine-pro-forma.xlsx`](docs/ondine-pro-forma.xlsx) | Live cost workbook |
+| [`docs/guide/`](docs/guide/README.md) | The guide listed above |
+| `docs/*.html` | The website |
+| [`ondine/`](ondine) | Sums, geometry, services, structure and finishes |
+| `build.py`, `draw.py`, `proforma.py` | Write the models, drawings and workbook |
+| [`tools/`](tools) | Website export and guide text |
+| [`tests/`](tests) | Checks run on every push |
 
 ## Rebuild and test
 
 ```sh
+git clone https://github.com/ibuilder/ondine && cd ondine
 git clone https://github.com/ibuilder/massing
 pip install -r requirements.txt
 export PYTHONPATH=massing/services/data/src
-python build.py            # docs/ifc
-python tools/export.py     # docs/model.json for the overview page
-python proforma.py          # docs/ondine-pro-forma.xlsx and cost.json; needs LibreOffice
-python draw.py             # docs/drawings, about nine minutes
-python -m pytest tests         # sums and models
-python tests/browser.py    # needs Chrome
+python build.py && python tools/export.py    # models and 3D page
+python proforma.py                           # workbook; needs LibreOffice
+python draw.py                               # drawings, about nine minutes
+python tools/guide.py                        # this page and the guide
+python -m pytest tests && python tests/browser.py
 ```
 
-The same source always gives byte-identical IFC files, and a part keeps its GlobalId in every file it appears in.
+To view the website on your own computer, run `python -m http.server -d docs` and open `http://localhost:8000`.
 
-## What the tests check
+## Safety and protection
 
-- Every pressure vessel has a factor of at least 1.5 on yield and on buckling.
-- The submarine floats level and upright, fits its foam, and rises at 15 degrees or less with any one sphere flooded. It still rises if any one release jams.
-- It reaches 14 knots, holds across a half-knot current, and keeps control in all six directions with any one thruster lost.
-- The station runs on any one power source with 10% to spare, and stays connected if any one sphere is shut.
-- Keel, frames, decks, legs and caissons meet their factors, and the keel girders have no breaks.
-- Every room has its floor, wall and ceiling finishes, and the lined hull stays above the dew point.
-- The IFC files are schema-valid, closed solids, with a material on every part and no unplanned collisions.
-- Every service line is joined port to port, from the reactor or battery to the last lamp, tap and mist head. Massing finds nothing left to connect.
-- Every duct, pipe and tray passes Massing's speed, friction and NEC tray-fill checks, and no service passes through a hatch.
-- The submarine can come straight down onto the dock, and a person can walk every route between spheres.
-- The website loads all five models and all 55 sheets, on a desktop and a phone, without errors.
+- Any flooded submarine sphere can be answered by dropping weight. The boat then rises at 15 degrees or less, or up to 66 degrees if one release jams.
+- Ondine carries no weapons. It relies on depth, quiet, early warning, a smooth skin, guarded thrusters and bow bars. Nothing shocks animals or blasts sound at them.
 
-## Known open issues
+[Read the safety chapter](docs/guide/06-safety.md).
 
-- Flooding: if one emergency release jams, the boat still rises but at up to 66 degrees. It does so steeper than 30 degrees in 8 of the 49 cases. If an end sphere will not let go, it rises at 41 to 45 degrees.
-- Before any release acts, a flooded sphere tips the boat by up to 68 degrees. The speed of flooding and the motion in between are not modeled, and neither is the release hardware.
-- A flooded end sphere is let go only once everyone is out and its hatches are shut.
-- Holding the boat level after flooding cost weight: about 37 t is left for growth, down from about 80 t.
-- Sphere joints, hatches, windows and fatigue have not been analyzed.
-- A 6 m titanium sphere with a 180 mm wall is far beyond the crewed spheres built for full ocean depth.
-- No seabed reactor of this kind exists. Power, cooling and licensing figures are assumptions.
-- Services are a layout, not a detailed design. Drain slopes, pipe supports and insulation, controls, and wiring to thrusters and sonar are not modeled.
-- The submarine's hull shortens about 101 mm at full depth. The cradles slide, but the outside pipes and cables are drawn straight and need flexible loops.
-- The outer structure weighs about 165 t in air, not the 66 t on the weight sheet. Its foam-cored skin floats, so it weighs less under water than allowed and trim is safe, but the boat is about 1,446 t dry.
-- The [pro forma](docs/ondine-pro-forma.xlsx) is a concept estimate: about $8.7 billion to build in the middle case, $3.4 billion to $24.5 billion across the range. Most unit prices are judgment, and no customer or funder has been asked.
-- The clay under the station is assumed. No soil survey exists.
-- Welds, joints, fatigue, lifting points and docking impact have not been checked.
-- Linings leave cold spots at hatches, windows and hull fittings. No finish has been matched to a tested marine product.
-- The submarine's emergency battery is not sized, and no fault current or breaker study exists for either vessel.
-- Water mist spacing is checked against ordinary sprinkler areas. It needs fire tests of the real rooms.
-- Guards and shields need impact tests.
+## More
 
-## Protection
-
-Ondine carries no weapons. It relies on depth, speed, quiet, early warning, a smooth skin, guarded propulsors and bow bars. Nothing shocks animals or blasts sound at them.
+[What is built and missing](CAPABILITIES.md) | [How to contribute](CONTRIBUTING.md) | [Changes](CHANGELOG.md) | [Research and sources](docs/guide/11-research.md)
 
 ## Credits
 

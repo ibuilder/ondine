@@ -16,6 +16,8 @@ with sync_playwright() as p:
         g.click("[data-v=sub]"); g.click("#cut"); g.wait_for_timeout(900); g.screenshot(path=shots/f"{name}-cut.png")
         for t in ("Protection", "Ventilation", "Fire safety", "Escape"): g.locator("#sys button", has_text=t).click(); g.wait_for_timeout(200)
         x = g.locator("#stage canvas").bounding_box(); g.mouse.click(x["x"]+x["width"]/2, x["y"]+x["height"]/2); g.locator("#phase").fill("3"); g.wait_for_timeout(200)
+        g.goto(U + "guide.html"); g.wait_for_timeout(300); wide(); g.evaluate("document.querySelectorAll('img').forEach(i => i.loading = 'eager')"); g.wait_for_function("[...document.images].every(i => i.complete)"); g.evaluate("[...document.images].every(i => i.naturalWidth)") or bad.append("guide picture missing"); g.screenshot(path=shots/f"{name}-guide.png")
+        for a in g.evaluate("[...document.querySelectorAll('main a')].map(a => a.href).filter(a => a.startsWith(location.origin))"): g.request.get(a).ok or bad.append(f"broken link {a}")
         g.goto(U + "models.html"); want = {}
         for f in ("ondine-submarine", "benthos-station", "station-with-submarine-docked", "ondine-systems", "benthos-systems"):
             g.click(f"[data-f={f}]") if f != "ondine-submarine" else None; g.wait_for_function(f"document.getElementById('say').textContent.startsWith('{f}.ifc: ')", timeout=240000); want[f] = int(g.evaluate("document.body.dataset.parts")); g.wait_for_timeout(300); g.screenshot(path=shots/f"{name}-{f}.png")

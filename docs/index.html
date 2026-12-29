@@ -32,7 +32,7 @@ nav{display:flex;gap:4px 20px;flex-wrap:wrap;padding:6px 16px;background:var(--d
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.row>span{flex:0 0 100%;color:var(--soft);font-size:14px}
 @media(min-width:900px){#ctl{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:14px 40px;padding-inline:24px;align-items:start}#ctl>:last-child{grid-column:1/-1}#head{padding-inline:24px}}
 </style>
-<nav><a href="index.html" aria-current=page>Overview</a><a href="models.html">IFC models</a><a href="drawings.html">Drawings</a><a href="cost.html">Costs</a><a href="https://github.com/ibuilder/ondine">Repository</a></nav>
+<nav><a href="index.html" aria-current=page>Overview</a><a href="models.html">IFC models</a><a href="drawings.html">Drawings</a><a href="cost.html">Costs</a><a href="guide.html">Guide</a><a href="https://github.com/ibuilder/ondine">Repository</a></nav>
 <header id="head"><h1>Ondine and Benthos Station</h1><p class="soft">A 6,000 m research submarine and the 4,000 m seabed station that charges and supplies it. Original concept, modeled as IFC through Massing.</p></header>
 <div id="stage"><div id="load"><p id="msg">Loading the model</p></div><div id="tags"></div><div id="card" hidden></div></div>
 <div id="ctl">
@@ -102,7 +102,7 @@ nav{display:flex;gap:4px 20px;flex-wrap:wrap;padding:6px 16px;background:var(--d
 <script src="vendor/OrbitControls.js"></script>
 <script>{
 const $=i=>document.getElementById(i),fmt=n=>Math.round(n).toLocaleString('en-US');
-$('facts').innerHTML=[['180 mm','titanium wall on 5.6 m spheres, safety factor 1.54 on yield'],['200 mm','steel wall on the station spheres, heavy on purpose so they stay down'],['12 + 16','crew aboard the submarine and in the station'],['3 × 8','escape seats; two pods still hold all 16'],['522 m²','of deck across 23 rooms'],['14.6 knots','top speed, with 3 MW of motors'],['6,019','IFC parts in the docked model; same part, same ID in every file']].map(([a,b])=>`<div><strong>${a}</strong>${b}</div>`).join('');
+$('facts').innerHTML=[['180 mm','titanium wall on 5.6 m spheres, safety factor 1.54 on yield'],['200 mm','steel wall on the station spheres, heavy on purpose so they stay down'],['12 + 16','crew aboard the submarine and in the station'],['3 × 8','escape seats; two pods still hold all 16'],['522 m²','of deck across 23 rooms'],['14.7 knots','top speed, with 3 MW of motors'],['6,019','IFC parts in the docked model; same part, same ID in every file']].map(([a,b])=>`<div><strong>${a}</strong>${b}</div>`).join('');
 $('moves').innerHTML=[
 ['Losharik: titanium spheres in a chain, with the rear two reportedly left to the reactor and machinery','The aft sphere is a machinery space nobody lives in. The docking lock sits mid-ship so either half can reach it.'],
 ["China's cold-seep lab: five spheres, 2,000 m, six crew, wet lithium batteries, escape capsule on top",'Batteries moved outside the crew spheres into pressure-tolerant pods, and escape pods sit on top of the station.'],

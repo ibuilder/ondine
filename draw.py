@@ -86,7 +86,7 @@ sub, sta, dock = M("ondine-submarine"), M("benthos-station"), M("station-with-su
 b, fl, sp, hv, ck = n.balance(), n.flooding(), n.sprint(), n.hover(), n.clamp(); top = n.top_speed(); f0 = lambda v: f"{v:,.0f}"
 
 s = Sheet("O-101", "Submarine: section and deck plan", 200); k = 5
-lo, hi = s.view(sub, "section-y", .001, 242, 82, k, "Section on the centerline"); s.dim(lo[0], hi[0], 42, f"{(hi[0]-lo[0])/k:.1f} m overall"); s.vdim(82-5*k, 82+5*k, 392, "10.0 m")
+lo, hi = s.view(sub, "section-y", .001, 242, 82, k, "Section on the centerline"); s.dim(lo[0], hi[0], 42, f"{(hi[0]-lo[0])/k:.1f} m on the centerline, 67.6 m with the arms"); s.vdim(82-5*k, 82+5*k, 392, "10.0 m")
 s.note(242+22.2*k, 82+2.9*k, 350, 118, "180 mm titanium sphere"); s.note(242-6*k, 82-3.8*k, 200, 50, "Syntactic foam"); s.note(242, 82+5.2*k, 264, 121, "Docking skirt"); s.note(242-6.6*k, 82+4.2*k, 176, 118, "12 t drop ballast, one of four racks"); s.note(242+11.1*k, 82-2.3*k, 312, 53, "Lateral thruster"); s.note(242-38.9*k, 82-1.7*k, 60, 58, "Main propulsor")
 s.view(sub, "plan", -.3, 242, 178, k, "Deck plan, cut 0.7 m above the deck"); s.bar(24, 252, k, 5)
 for i, (a, c) in enumerate(model.SUB_ROOMS): s.t(150 + (i % 3)*84, 246 + (i//3)*6.5, f"S{i+1}  {a}", 3)
