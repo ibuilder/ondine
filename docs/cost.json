@@ -1,0 +1,410 @@
+{
+ "cases": [
+  "Best",
+  "Middle",
+  "Worst"
+ ],
+ "total": [
+  3376.4,
+  8700.9,
+  24519.9
+ ],
+ "groups": {
+  "Submarine": [
+   1105.4,
+   2987.7,
+   8484.2
+  ],
+  "Station": [
+   1510.0,
+   4033.2,
+   11999.2
+  ],
+  "Reactors": [
+   522.3,
+   1176,
+   2898
+  ],
+  "Shared": [
+   238.7,
+   504,
+   1138.5
+  ]
+ },
+ "phases": [
+  {
+   "name": "Survey and early design",
+   "start": 2027,
+   "years": 3,
+   "cost": [
+    56.2,
+    134.4,
+    331.2
+   ],
+   "gate": "Go only if the soil and the safety case hold up"
+  },
+  {
+   "name": "Prove the sphere",
+   "start": 2029,
+   "years": 3,
+   "cost": [
+    369.3,
+    1035.6,
+    3170.2
+   ],
+   "gate": "Go only if a full-size sphere passes its test"
+  },
+  {
+   "name": "Build and dive the submarine",
+   "start": 2031,
+   "years": 5,
+   "cost": [
+    932.7,
+    2355.3,
+    6204.1
+   ],
+   "gate": "Useful by itself: it can work from its ship"
+  },
+  {
+   "name": "First half of the station",
+   "start": 2035,
+   "years": 4,
+   "cost": [
+    944.3,
+    2473.2,
+    7263.0
+   ],
+   "gate": "Runs on the shore cable with four spheres and one lock"
+  },
+  {
+   "name": "Finish the station",
+   "start": 2038,
+   "years": 4,
+   "cost": [
+    1074.0,
+    2702.4,
+    7551.3
+   ],
+   "gate": "Remaining spheres, yards and the reactors"
+  }
+ ],
+ "running": [
+  148.2,
+  430.9,
+  1706.8
+ ],
+ "income": [
+  145.4,
+  71.4,
+  27.9
+ ],
+ "top": [
+  [
+   "Reactor modules",
+   500
+  ],
+  [
+   "Submarine assembly, sea trials and certification",
+   480.6
+  ],
+  [
+   "Station detailed design and certification",
+   464.7
+  ],
+  [
+   "Station assembly and dockside testing",
+   387.2
+  ],
+  [
+   "Submarine detailed design",
+   336.5
+  ],
+  [
+   "Titanium pressure hull",
+   298
+  ],
+  [
+   "Support ship",
+   200
+  ],
+  [
+   "Reactor licensing and deep-sea qualification",
+   200
+  ]
+ ],
+ "runitems": [
+  [
+   "Station upkeep",
+   100.8
+  ],
+  [
+   "Submarine upkeep and refits",
+   89.6
+  ],
+  [
+   "Insurance or self-insurance, station",
+   40.3
+  ],
+  [
+   "Money set aside to remove the station",
+   40.3
+  ],
+  [
+   "Reactor operators, security and oversight",
+   30
+  ],
+  [
+   "Insurance or self-insurance",
+   29.9
+  ],
+  [
+   "Support ship",
+   29.7
+  ],
+  [
+   "Shore team",
+   15.2
+  ],
+  [
+   "Submarine crews, four rotations",
+   12
+  ],
+  [
+   "Station crews, three rotations",
+   12
+  ],
+  [
+   "Reactor removal and fuel fund",
+   12
+  ],
+  [
+   "Supply and lander runs",
+   9
+  ],
+  [
+   "Food, spares and supplies, station",
+   6
+  ],
+  [
+   "Food, spares and supplies, submarine",
+   4
+  ]
+ ],
+ "incitems": [
+  [
+   "Visiting scientist days: 8 berths, 80%, 60% and 40% full",
+   43.8
+  ],
+  [
+   "Submarine research days sold",
+   18
+  ],
+  [
+   "Instruments hosted for others",
+   6
+  ],
+  [
+   "Filming, education and training",
+   3
+  ],
+  [
+   "Seabed computing, 200 kW",
+   0.6
+  ]
+ ],
+ "years": [
+  [
+   2027,
+   44.8,
+   0,
+   0
+  ],
+  [
+   2028,
+   44.8,
+   0,
+   0
+  ],
+  [
+   2029,
+   390.0,
+   0,
+   0
+  ],
+  [
+   2030,
+   345.2,
+   0,
+   0
+  ],
+  [
+   2031,
+   816.3,
+   0,
+   0
+  ],
+  [
+   2032,
+   471.1,
+   0,
+   0
+  ],
+  [
+   2033,
+   471.1,
+   0,
+   0
+  ],
+  [
+   2034,
+   471.1,
+   0,
+   0
+  ],
+  [
+   2035,
+   1089.4,
+   0,
+   0
+  ],
+  [
+   2036,
+   618.3,
+   180.4,
+   21
+  ],
+  [
+   2037,
+   618.3,
+   180.4,
+   21
+  ],
+  [
+   2038,
+   1293.9,
+   180.4,
+   21
+  ],
+  [
+   2039,
+   675.6,
+   284.7,
+   46.2
+  ],
+  [
+   2040,
+   675.6,
+   284.7,
+   46.2
+  ],
+  [
+   2041,
+   675.6,
+   284.7,
+   46.2
+  ],
+  [
+   2042,
+   0,
+   430.9,
+   71.4
+  ],
+  [
+   2043,
+   0,
+   430.9,
+   71.4
+  ],
+  [
+   2044,
+   0,
+   430.9,
+   71.4
+  ],
+  [
+   2045,
+   0,
+   430.9,
+   71.4
+  ],
+  [
+   2046,
+   0,
+   430.9,
+   71.4
+  ],
+  [
+   2047,
+   0,
+   430.9,
+   71.4
+  ],
+  [
+   2048,
+   0,
+   430.9,
+   71.4
+  ],
+  [
+   2049,
+   0,
+   430.9,
+   71.4
+  ],
+  [
+   2050,
+   0,
+   430.9,
+   71.4
+  ],
+  [
+   2051,
+   0,
+   430.9,
+   71.4
+  ],
+  [
+   2052,
+   0,
+   430.9,
+   71.4
+  ],
+  [
+   2053,
+   0,
+   430.9,
+   71.4
+  ],
+  [
+   2054,
+   0,
+   430.9,
+   71.4
+  ],
+  [
+   2055,
+   0,
+   430.9,
+   71.4
+  ],
+  [
+   2056,
+   0,
+   430.9,
+   71.4
+  ]
+ ],
+ "thirty": [
+  15287.1,
+  24087.0,
+  10165.7
+ ],
+ "pertonne": [
+  0.62,
+  0.64,
+  2.56,
+  0.76,
+  2.07,
+  5.87
+ ]
+}

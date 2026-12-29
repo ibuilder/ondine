@@ -28,6 +28,6 @@ with sync_playwright() as p:
         for i, s in enumerate(L):
             g.wait_for_function(f"document.body.dataset.ready=='{s['no']}'", timeout=20000); i == 1 and g.screenshot(path=shots/f"{name}-drawing.png")
             ink = g.evaluate("(()=>{const c=document.getElementById('c'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=0;i<d.length;i+=40)n+=d[i]<200;return n})()"); ink < 100 and bad.append(s["no"] + " is blank"); g.click("#b")
-        g.click("#i"); g.click("#i"); g.wait_for_timeout(300); wide(); c.close(); print(name, want, len(L), "sheets")
+        g.click("#i"); g.click("#i"); g.wait_for_timeout(300); wide(); g.goto(U + "cost.html"); g.wait_for_function("document.body.dataset.ready=='1'", timeout=20000); g.click("[data-i='2']"); g.click("[data-i='1']"); wide(); g.screenshot(path=shots/f"{name}-cost.png", full_page=True); c.close(); print(name, want, len(L), "sheets")
     b.close()
 print("\n".join(sorted(set(bad))) or "no errors"); sys.exit(bool(bad))

@@ -15,7 +15,7 @@ A concept for a 6,000 m research submarine (Ondine) and the 4,000 m seabed stati
 | `ondine/services.py` | Mechanical, electrical, plumbing, water mist and fire alarm systems, sized from flow |
 | `ondine/fabric.py`, `draw_fabric.py` | Keel, frames, deck brackets, linings and floors, with the structural and warmth sums |
 | `ondine/naval.py` | Weight, trim, pressure, speed, control and power sums |
-| `tests/` | 104 checks on the sums and the models, plus a browser run of every page |
+| `tests/` | 111 checks on the sums and the models, plus a browser run of every page |
 
 ## Turn on the website
 
@@ -34,6 +34,7 @@ pip install -r requirements.txt
 export PYTHONPATH=massing/services/data/src
 python build.py            # docs/ifc
 python tools/export.py     # docs/model.json for the overview page
+python proforma.py          # docs/ondine-pro-forma.xlsx and cost.json; needs LibreOffice
 python draw.py             # docs/drawings, about nine minutes
 python -m pytest tests         # sums and models
 python tests/browser.py    # needs Chrome
@@ -67,6 +68,7 @@ The same source always gives byte-identical IFC files, and a part keeps its Glob
 - Services are a layout, not a detailed design. Drain slopes, pipe supports and insulation, controls, and wiring to thrusters and sonar are not modeled.
 - The submarine's hull shortens about 101 mm at full depth. The cradles slide, but the outside pipes and cables are drawn straight and need flexible loops.
 - The outer structure weighs about 165 t in air, not the 66 t on the weight sheet. Its foam-cored skin floats, so it weighs less under water than allowed and trim is safe, but the boat is about 1,446 t dry.
+- The [pro forma](docs/ondine-pro-forma.xlsx) is a concept estimate: about $8.7 billion to build in the middle case, $3.4 billion to $24.5 billion across the range. Most unit prices are judgment, and no customer or funder has been asked.
 - The clay under the station is assumed. No soil survey exists.
 - Welds, joints, fatigue, lifting points and docking impact have not been checked.
 - Linings leave cold spots at hatches, windows and hull fittings. No finish has been matched to a tested marine product.
